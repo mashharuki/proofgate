@@ -1,11 +1,12 @@
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   evaluate,
   generateLean,
+  leanExpectedFindings,
   unknownRoleFindings,
   unknownTrustFindings,
 } from "@proofgate-cdk/core";
@@ -56,11 +57,41 @@ export interface ProofGateValidatorProps extends ProofGateConfig {
   readonly leanDirectory?: string;
 }
 
-// 危険な定理の拒否と、Leanプロセス自体の障害を混同しないための内部結果です。
+/** Leanが計算した`iam:PassRole`の経路の指摘（主体、対象、バケット）です。 */
+type LeanFinding = readonly [string, string, string];
+/**
+ * Leanの実行結果です。`checked`は、すべての定理が検査を通り（終了コード0）、マーカーがそろった場合だけです。
+ * `unconfirmed`は、マーカーはあるが定理のどれかが成り立たなかった場合です（Leanの一覧とTypeScriptの一覧が違う、または
+ * カーネルの検査が終わらなかった）。`error`は、Lean自体が動かなかった場合で、定理の拒否とは区別します。
+ * The result of a Lean run. `checked`: every theorem passed (exit 0) and the markers are there. `unconfirmed`: markers are
+ * there but a theorem did not hold. `error`: Lean did not run, which is not the same as Lean rejecting a theorem.
+ */
 type LeanResult =
-  | { readonly status: "accepted" }
-  | { readonly status: "rejected" }
+  | {
+      readonly status: "checked";
+      readonly safe: boolean;
+      readonly method: string;
+      readonly findings: readonly LeanFinding[];
+    }
+  | {
+      readonly status: "unconfirmed";
+      readonly safe: boolean;
+      readonly findings: readonly LeanFinding[];
+      readonly diagnostic: string;
+    }
   | { readonly status: "error"; readonly diagnostic: string };
+
+const FINDING_LINE = /^PROOFGATE_FINDING\t([^\t\n]*)\t([^\t\n]*)\t([^\n]*)$/gm;
+const METHOD_LINE = /^PROOFGATE_METHOD (kernel|native_decide)\s*$/m;
+const formatFindings = (list: readonly LeanFinding[]): string =>
+  list.length === 0 ? "(none)" : list.map(([p, t, b]) => `${p} -> ${t} (${b})`).join("; ");
+const sameFindings = (a: readonly LeanFinding[], b: readonly LeanFinding[]): boolean =>
+  a.length === b.length && a.every((x, i) => x.every((value, k) => value === b[i]?.[k]));
+/** 証明書の検査方法を、利用者に向けた文にします。 The certificate method, as a sentence for the user. */
+const describeMethod = (method: string): string =>
+  method === "kernel"
+    ? "checked by the Lean kernel (decide +kernel)"
+    : "checked with native_decide (trusts the Lean compiler)";
 
 /**
  * このパッケージのpackage.jsonにある版です。CDKのレポートに表示する版を、公開する版と一致させます。
@@ -99,6 +130,9 @@ export class ProofGateValidator implements IPolicyValidationPlugin {
    */
   public validate(context: IPolicyValidationContext): PolicyValidationPluginReport {
     const violations: PolicyViolationBeta1[] = [];
+    // 検査を通ったテンプレートごとの、証明書の検査方法です（レポートに載せます）。
+    // How each checked template's certificate was checked (shown in the report).
+    const methods: string[] = [];
     // 保護対象が空だと証明が自明に成立するため、テンプレートを読む前に設定を拒否します。
     if (
       !Array.isArray(this.props.protectedBucketArns) ||
@@ -198,7 +232,22 @@ export class ProofGateValidator implements IPolicyValidationPlugin {
         });
       }
       const findings = evaluate(extraction.model, this.props);
-      const leanSource = generateLean(extraction.model, this.props);
+      let leanSource: string;
+      try {
+        leanSource = generateLean(extraction.model, this.props);
+      } catch (error) {
+        // Leanのモデルに書けない入力は、安全扱いにせずPG-IAM-003にします。
+        // An input that cannot be written as a Lean model is rejected, never assumed safe.
+        violations.push({
+          ruleName: "PG-IAM-003",
+          description: `ProofGate cannot write the Lean model: ${error instanceof Error ? error.message : String(error)}`,
+          fix: "Remove the unusual string from the template, or report the case to ProofGate maintainers.",
+          violatingResources: [
+            { resourceLogicalId: "ProofGateModel", templatePath, locations: ["Resources"] },
+          ],
+        });
+        continue;
+      }
       const leanResult = this.runLean(leanSource);
       // ツールチェーン障害は、危険なモデルをLeanが正しく拒否した結果とは別に扱います。
       if (leanResult.status === "error") {
@@ -212,12 +261,22 @@ export class ProofGateValidator implements IPolicyValidationPlugin {
         });
         continue;
       }
-      const leanAccepted = leanResult.status === "accepted";
-      // TypeScriptとLeanが不一致なら、どちらか一方を信用せずFail Closedにします。
-      if ((findings.length === 0) !== leanAccepted) {
+      // TypeScriptとLeanが不一致なら、どちらか一方を信用せずFail Closedにします。両方の一覧を診断に載せます。
+      // Any difference between TypeScript and Lean fails closed, and the diagnostic names both lists.
+      const expected = leanExpectedFindings(extraction.model, this.props);
+      const sameList = sameFindings(expected, leanResult.findings);
+      if (
+        leanResult.status === "unconfirmed" ||
+        !sameList ||
+        leanResult.safe !== (findings.length === 0)
+      ) {
+        const lists = `TypeScript: ${formatFindings(expected)}. Lean: ${formatFindings(leanResult.findings)}.`;
         violations.push({
           ruleName: "PG-IAM-003",
-          description: "TypeScript and Lean validation results disagree; validation fails closed.",
+          description:
+            sameList && leanResult.status === "unconfirmed"
+              ? `The Lean check did not complete although both lists are equal; validation fails closed. ${lists} ${leanResult.diagnostic}`
+              : `TypeScript and Lean validation results disagree; validation fails closed. ${lists}${leanResult.status === "unconfirmed" ? ` ${leanResult.diagnostic}` : ""}`,
           fix: "Report the model and generated Lean module to ProofGate maintainers.",
           violatingResources: [
             { resourceLogicalId: "ProofGateModel", templatePath, locations: ["Resources"] },
@@ -225,6 +284,10 @@ export class ProofGateValidator implements IPolicyValidationPlugin {
         });
         continue;
       }
+      methods.push(`${basename(templatePath)}: ${leanResult.method}`);
+      process.stderr.write(
+        `ProofGate: Lean certificate for ${basename(templatePath)} ${describeMethod(leanResult.method)}\n`,
+      );
       for (const finding of findings) {
         violations.push({
           ruleName: finding.ruleId,
@@ -245,7 +308,13 @@ export class ProofGateValidator implements IPolicyValidationPlugin {
         });
       }
     }
-    return { success: violations.length === 0, violations };
+    return {
+      success: violations.length === 0,
+      violations,
+      ...(methods.length === 0
+        ? {}
+        : { metadata: { "proofgate.lean.method": methods.join("; ") } }),
+    };
   }
 
   /**
@@ -274,9 +343,28 @@ export class ProofGateValidator implements IPolicyValidationPlugin {
         });
         output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
       }
-      // 生成コードの明示的なマーカーがある場合だけ、定理の受理・拒否として扱います。
-      if (result.status === 0 && output.includes("PROOFGATE_SAFE")) return { status: "accepted" };
-      if (result.status !== 0 && output.includes("PROOFGATE_UNSAFE")) return { status: "rejected" };
+      // 生成コードの明示的なマーカーがある場合だけ、判定として扱います。マーカーがなければ、Leanが動かなかったものです。
+      // Only the explicit markers count as a decision; without them Lean did not run.
+      const safeMarker = output.includes("PROOFGATE_SAFE");
+      const unsafeMarker = output.includes("PROOFGATE_UNSAFE");
+      if (safeMarker !== unsafeMarker) {
+        const found: LeanFinding[] = [...output.matchAll(FINDING_LINE)].map(
+          (m) => [m[1] ?? "", m[2] ?? "", m[3] ?? ""] as const,
+        );
+        const method = METHOD_LINE.exec(output)?.[1];
+        if (result.status === 0 && method !== undefined) {
+          return { status: "checked", safe: safeMarker, method, findings: found };
+        }
+        if (result.status !== 0) {
+          const diagnostic = output
+            .split("\n")
+            .filter((line) => /error/i.test(line))
+            .slice(0, 2)
+            .join(" ")
+            .slice(0, 300);
+          return { status: "unconfirmed", safe: safeMarker, findings: found, diagnostic };
+        }
+      }
       const diagnostic =
         result.error?.message ??
         (output.trim().split("\n").slice(-4).join(" ") ||
@@ -288,20 +376,21 @@ export class ProofGateValidator implements IPolicyValidationPlugin {
   }
 
   /**
-   * 同梱したLeanソースを固定ツールチェーンでビルドします。
+   * 同梱したLeanソースを固定ツールチェーンでビルドします。`ProofGate`だけをビルドします（`ProofGateChecks`は仕様の検査で、
+   * 実行には要らないため、初回のビルドを短くします）。
    * 古い`.olean`が残っていてもLakeが再生成するため、Lean更新後のヘッダー不一致を防げます。
    */
   private prepareLean(): string | null {
     if (this.leanBuildError !== undefined) return this.leanBuildError;
 
-    let result = spawnSync("lake", ["build"], {
+    let result = spawnSync("lake", ["build", "ProofGate"], {
       cwd: this.leanDirectory,
       encoding: "utf8",
     });
     let output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
     if (result.status !== 0 && output.includes("incompatible header")) {
       rmSync(join(this.leanDirectory, ".lake", "build"), { recursive: true, force: true });
-      result = spawnSync("lake", ["build"], {
+      result = spawnSync("lake", ["build", "ProofGate"], {
         cwd: this.leanDirectory,
         encoding: "utf8",
       });

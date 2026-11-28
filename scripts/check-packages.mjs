@@ -46,6 +46,12 @@ const packages = [
       "package/lean/lean-toolchain",
       "package/lean/lakefile.toml",
       "package/lean/ProofGate/Security.lean",
+      "package/lean/ProofGate/Eval.lean",
+      "package/lean/ProofGate/Spec.lean",
+      "package/lean/ProofGate/Glob.lean",
+      "package/lean/ProofGate/Tables.lean",
+      "package/lean/ProofGateChecks.lean",
+      "package/lean/ProofGateChecks/Witness.lean",
     ],
   },
 ];

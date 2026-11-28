@@ -1,8 +1,10 @@
 /**
  * 多数のCaseを1回のLeanプロセスで検査するバッチ実行器です（design 4.5）。
  *
- * - 各Caseについて、本物の`generateLean`の出力から経路リストを取り出し、
+ * - 各Caseについて、本物の`generateLean`の出力（モデルと定理）を名前空間`case_<id>`に入れ、
  *   `#eval`の判定行と、TypeScriptの判定を述べる`native_decide`の定理を並べます。
+ *   バッチでは、`findings`の定理だけをカーネル（`decide +kernel`）から`native_decide`に置き換えます（速さのため。
+ *   カーネルでの検査は`tests/lean-certificate.test.ts`が個別のスタックで行います）。
  * - 結果の判定は厳格です。マーカーがそろっていても、どのCaseにも対応付けられない
  *   Leanのエラーが1件でもあれば成功扱いにせず、インフラ障害として失敗させます。
  */
@@ -53,15 +55,18 @@ export interface RunOptions {
   readonly timeoutMs?: number;
 }
 
-/** `generateLean`が出力する、期待どおりの形式です。1文字でも違えばHarnessErrorにします。 */
-// Changed for spec proofgate-implicit-role-paths, Step 3 (listed for the user's approval): the output has a second list
-// (`generatedImplicit`), a combined #eval marker, and a second theorem. The first theorem line is unchanged.
-// Changed for spec proofgate-self-escalation, Step 2 (listed for the user's approval): the output has a third list
-// (`generatedPolicyWrite`), the combined #eval marker has a third conjunct, and there is a third theorem. The first two theorems
-// and lists are unchanged.
-const SHAPE =
-  /^import ProofGate\.Security\n\ndef generatedPaths : List ProofGate\.EscalationPath := \[([\s\S]*)\]\n\ndef generatedImplicit : List ProofGate\.ImplicitPath := \[([\s\S]*)\]\n\ndef generatedPolicyWrite : List ProofGate\.PolicyWritePath := \[([\s\S]*)\]\n\n#eval if ProofGate\.safe generatedPaths && ProofGate\.safeImplicit generatedImplicit && ProofGate\.safePolicyWrite generatedPolicyWrite then "PROOFGATE_SAFE" else "PROOFGATE_UNSAFE"\n\ntheorem generatedStackIsSafe : ProofGate\.safe generatedPaths = true := by\n {2}native_decide\n\ntheorem generatedImplicitIsSafe : ProofGate\.safeImplicit generatedImplicit = true := by\n {2}native_decide\n\ntheorem generatedPolicyWriteIsSafe : ProofGate\.safePolicyWrite generatedPolicyWrite = true := by\n {2}native_decide\n$/;
-
+/**
+ * `generateLean`が出力する、期待どおりの形式です。1文字でも違えばHarnessErrorにします。
+ * Changed for spec proofgate-lean-evaluator, Step 3 (listed for the user's approval): the output holds the model and the
+ * certificate theorems (`generatedModel`, `generatedExpected`, `generatedFindings`, ...), no longer the Boolean list of the
+ * PassRole path. The two other Boolean lists and the `#eval` marker lines are kept.
+ */
+const HEADER =
+  "import ProofGate.Security\nimport ProofGate.Eval\n\nopen ProofGate.Spec ProofGate.Glob ProofGate.Eval\n\n";
+const MARKERS =
+  /\n\n#eval IO\.println "PROOFGATE_METHOD (?:kernel|native_decide)"\n#eval \(findings generatedModel\)\.forM fun \(p, t, b\) => IO\.println s!"PROOFGATE_FINDING\\t\{p\}\\t\{t\}\\t\{b\}"\n#eval if \(findings generatedModel\)\.isEmpty && ProofGate\.safeImplicit generatedImplicit && ProofGate\.safePolicyWrite generatedPolicyWrite then "PROOFGATE_SAFE" else "PROOFGATE_UNSAFE"\n$/;
+const BODY =
+  /^def generatedModel : Model :=[\s\S]*\n\ndef generatedExpected : List[\s\S]*\n\ndef generatedImplicit : List ProofGate\.ImplicitPath :=[\s\S]*\n\ndef generatedPolicyWrite : List ProofGate\.PolicyWritePath :=[\s\S]*\n\ntheorem generatedModelWellFormed :[\s\S]*\n\ntheorem generatedFindings : findings generatedModel = generatedExpected := by\n {2}(?:decide \+kernel|native_decide)\n\ntheorem generatedStackIs(?:Safe|Unsafe) :[\s\S]*\n\ntheorem generatedImplicitVerdict :[\s\S]*\n\ntheorem generatedPolicyWriteVerdict :[\s\S]*$/;
 /** Leanが報告を打ち切る件数の目安です。これ以上は、残りを通過とみなさず失敗にします。 */
 const ERROR_CAP = 100;
 
@@ -81,32 +86,48 @@ export function launchesFor(caseCount: number): number {
 }
 
 /** `generate`（本物の`generateLean`）の出力を束ね、行範囲つきのLeanソースを作ります。 */
+/** 変異体の検査用に、先頭に置く行と、各Caseの名前空間の中に足す行を渡せます（Leanの評価器の変異体、tests/pbt/lean-mutants.test.ts）。 */
+export interface BatchExtras {
+  readonly prelude: readonly string[];
+  readonly perCase: (id: number) => readonly string[];
+}
 export function buildBatchSource(
   cases: readonly BatchCase[],
   generate: (model: StackModel, config: ProofGateConfig) => string,
+  extras?: BatchExtras,
 ): BatchSource {
-  const blocks: string[] = ["import ProofGate.Security"];
+  const blocks: string[] = [
+    "import ProofGate.Security",
+    "import ProofGate.Eval",
+    "open ProofGate.Spec ProofGate.Glob ProofGate.Eval",
+    ...(extras?.prelude ?? []),
+  ];
   const ranges: Range[] = [];
-  // 次のブロックが始まる行番号（1始まり）。先頭のimport行が1行目です。
-  let nextLine = 2;
+  // 次のブロックが始まる行番号（1始まり）。先頭のimport行とopen行が1〜3行目で、その後に前置きの行が続きます。
+  let nextLine = 4 + (extras?.prelude.length ?? 0);
   for (const batchCase of cases) {
     const output = generate(batchCase.model, batchCase.config);
-    const match = SHAPE.exec(output);
-    if (match === null) {
+    const body =
+      output.startsWith(HEADER) && MARKERS.test(output)
+        ? output.slice(HEADER.length).replace(MARKERS, "")
+        : undefined;
+    if (body === undefined || !BODY.test(body)) {
       throw new HarnessError(
         `generateLean output has an unexpected shape for case ${batchCase.id}. Update the harness or the generator deliberately.`,
       );
     }
-    const list = match[1] ?? "";
-    const implicitList = match[2] ?? "";
-    const policyList = match[3] ?? "";
     const id = batchCase.id;
+    const all = `ProofGate.safeImplicit generatedImplicit && ProofGate.safePolicyWrite generatedPolicyWrite`;
     const block = [
-      `def case_${id} : List ProofGate.EscalationPath := [${list}]`,
-      `def case_${id}_implicit : List ProofGate.ImplicitPath := [${implicitList}]`,
-      `def case_${id}_policy : List ProofGate.PolicyWritePath := [${policyList}]`,
-      `#eval s!"PGCASE ${id} {if ProofGate.safe case_${id} && ProofGate.safeImplicit case_${id}_implicit && ProofGate.safePolicyWrite case_${id}_policy then "SAFE" else "UNSAFE"}"`,
-      `theorem thm_${id} : (ProofGate.safe case_${id} && ProofGate.safeImplicit case_${id}_implicit && ProofGate.safePolicyWrite case_${id}_policy) = ${batchCase.ts === "safe"} := by native_decide`,
+      `namespace case_${id}`,
+      body.replace(
+        "theorem generatedFindings : findings generatedModel = generatedExpected := by\n  decide +kernel",
+        "theorem generatedFindings : findings generatedModel = generatedExpected := by\n  native_decide",
+      ),
+      `#eval s!"PGCASE ${id} {if (findings generatedModel).isEmpty && ${all} then "SAFE" else "UNSAFE"}"`,
+      `theorem thm_${id} : ((findings generatedModel).isEmpty && ${all}) = ${batchCase.ts === "safe"} := by native_decide`,
+      ...(extras?.perCase(id) ?? []),
+      `end case_${id}`,
     ].join("\n");
     const height = block.split("\n").length;
     ranges.push({ id: batchCase.id, start: nextLine, end: nextLine + height - 1 });
@@ -115,7 +136,6 @@ export function buildBatchSource(
   }
   return { source: `${blocks.join("\n")}\n`, ranges };
 }
-
 const ERROR_LINE = /^(.*?):(\d+):\d+: error/;
 
 /** ソースをLeanで検査し、厳格に分類します。 */

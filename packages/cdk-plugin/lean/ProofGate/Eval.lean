@@ -202,8 +202,8 @@ theorem objPat_iff (b : String) (x : List Char) : Matches (objPat b) x ↔ ∃ k
   · rintro ⟨key, rfl⟩; exact ⟨key, by simp, matches_star key⟩
 
 def reachesB (t : Role) (b : String) : Bool :=
-  Tables.objectActions.any (fun a => allowedB t.stmts a.toList (objPat b)) ||
-    Tables.bucketGrantActions.any (fun a => allowedB t.stmts a.toList (lits b.toList))
+  Tables.objectActions.any (fun a => allowedB t.reach a.toList (objPat b)) ||
+    Tables.bucketGrantActions.any (fun a => allowedB t.reach a.toList (lits b.toList))
 
 theorem reachesB_iff (t : Role) (b : String) : reachesB t b = true ↔ Reaches t b := by
   simp only [reachesB, Reaches, Bool.or_eq_true, List.any_eq_true, allowedB_iff]
@@ -492,6 +492,7 @@ structure RoleLe (r r' : Role) : Prop where
   name : r'.name = r.name
   trusts : r'.trusts = r.trusts
   stmts : ∀ s ∈ r.stmts, s ∈ r'.stmts
+  reach : ∀ s ∈ r.reach, s ∈ r'.reach
 
 /-- `m'` has the buckets and exemptions of `m`, and every role of `m` with possibly more statements. -/
 def ModelLe (m m' : Model) : Prop :=
@@ -517,8 +518,8 @@ theorem escalates_mono {m m' : Model} (hm : ModelLe m m') {P T P' T' : Role} (hP
     ⟨x, (roleIdent_congr hT x).mpr hr, allowed_mono hP.stmts ha⟩,
     ⟨svc, ⟨e, he, hsvc, allowedAction_mono hP.stmts hla⟩, by unfold Trusts; rw [hT.trusts]; exact htr⟩, ?_⟩
   rcases hreach with ⟨a, ha, key, hk⟩ | ⟨a, ha, hk⟩
-  · exact Or.inl ⟨a, ha, key, allowed_mono hT.stmts hk⟩
-  · exact Or.inr ⟨a, ha, allowed_mono hT.stmts hk⟩
+  · exact Or.inl ⟨a, ha, key, allowed_mono hT.reach hk⟩
+  · exact Or.inr ⟨a, ha, allowed_mono hT.reach hk⟩
 
 /-- Adding statements to roles, or adding roles, never removes a finding. -/
 theorem findings_mono {m m' : Model} (hm : ModelLe m m') (y : String × String × String) :

@@ -1,6 +1,6 @@
 # Product
 
-ProofGate is a pre-deployment gate for AWS CDK. It reads the CloudFormation that `cdk synth` produces, extracts a small IAM model, and asks Lean 4 to prove an application-specific safety property before the stack is accepted.
+ProofGate is a pre-deployment gate for AWS CDK. It reads the CloudFormation that `cdk synth` produces, extracts a small IAM model, and asks Lean 4 to compute and check an application-specific safety property before the stack is accepted. For the `iam:PassRole` shape, Lean computes the findings itself, and the computation is proved equal to a rule over request strings.
 
 ## Problem
 

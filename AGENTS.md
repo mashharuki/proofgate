@@ -30,7 +30,7 @@ Run `nvm use` first (`.nvmrc` pins Node.js 26.13.1). A shell with an older Node.
 
 - Fail Closed. Never turn unsupported or unknown input into a safe result. A failure to run Lean is not the same as Lean rejecting a theorem.
 - TypeScript and Lean must give the same verdict. A disagreement stays a rejection (`PG-IAM-003`).
-- Do not describe the Lean check as an independent proof of CloudFormation or IAM semantics. It checks four Booleans computed by TypeScript.
+- Do not describe the Lean check as a proof of CloudFormation or IAM semantics. For the `iam:PassRole` shape, Lean computes the findings from the model and proves them equal to a rule over request strings; the model, the normalization in TypeScript, and the rule itself (our model of IAM) are trusted. For the other two shapes, Lean checks Booleans computed by TypeScript.
 - Do not weaken, skip, or delete an existing test or assertion without the user's approval.
 - Do not push, merge, or update dependencies unless the user asks. Committing is allowed on the stacked phase branches `hardening/phase-*` (finished spec) and `realstacks/phase-*` (spec `proofgate-real-stack-validation`), `support/phase-*` (spec `proofgate-cdk-construct-support`), and `brushup/*` (active spec `proofgate-brushup`); elsewhere, commit only when asked.
 - Stop at every checkpoint in `tasks.md` and wait for the user.

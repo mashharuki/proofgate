@@ -152,23 +152,27 @@ describe("harness self-check: a broken oracle is a harness error", () => {
 });
 
 describe("harness self-check: broken generateLean output", () => {
+  // Changed for spec proofgate-lean-evaluator, Step 3 (listed for the user's approval): the module holds the model, no longer
+  // the Boolean `targetCanAccess` of the PassRole path. The broken module now claims a wrong TypeScript list (an empty list
+  // becomes one finding, any other list becomes empty), which is the disagreement the harness must detect.
   const flip = (text: string) =>
     text.replace(
-      /targetCanAccess := (true|false)/g,
-      (_, value: string) => `targetCanAccess := ${value === "true" ? "false" : "true"}`,
+      /(def generatedExpected : List \(String × String × String\) := )(\[[^\n]*\])/,
+      (_, head: string, list: string) =>
+        `${head}${list === "[]" ? '[("Nobody", "Nobody", "arn:aws:s3:::nobody")]' : "[]"}`,
     );
   /** すべてのモジュールで反転します（縮小の検査用。呼び出し順に依存しません）。 */
   const flipAccess = (model: StackModel, config: ProofGateConfig) =>
     flip(generateLean(model, config));
   /**
-   * 4つに1つのモジュールだけ反転します。全件を反転すると不一致が約100件を超え、
+   * 10に1つのモジュールだけ反転します。多く反転すると、1件が2つ以上のエラーになるため不一致が約100件を超え、
    * 「エラー一覧が打ち切られたかもしれない」という基盤障害として扱われるためです（これも正しい挙動です）。
    */
-  const flipEveryFourth = () => {
+  const flipEveryTenth = () => {
     let calls = 0;
     return (model: StackModel, config: ProofGateConfig) => {
       const text = generateLean(model, config);
-      return calls++ % 4 === 0 ? flip(text) : text;
+      return calls++ % 10 === 0 ? flip(text) : text;
     };
   };
 
@@ -177,7 +181,7 @@ describe("harness self-check: broken generateLean output", () => {
     () => {
       const report = runAgreement(
         generateCases(DEFAULT_SEED, 200),
-        { ...real, generate: flipEveryFourth() },
+        { ...real, generate: flipEveryTenth() },
         { seed: DEFAULT_SEED, leanCases: 200, maxReportsPerKind: 0 },
       );
       expect(kinds(report)).toContain("ts-lean");

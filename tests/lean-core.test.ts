@@ -92,9 +92,11 @@ describe("axioms of the Lean core (tasks 3.4 and 5.x)", () => {
   const MODULES: readonly (readonly [string, string])[] = [
     ["ProofGate/Glob.lean", "ProofGate.Glob"],
     ["ProofGate/Eval.lean", "ProofGate.Eval"],
-    ["ProofGate/Legacy.lean", "ProofGate.Legacy"],
+    ["ProofGateChecks/Legacy.lean", "ProofGateChecks.Legacy"],
+    ["ProofGateChecks/Witness.lean", "ProofGateChecks.Witness"],
+    ["ProofGateChecks/Observations.lean", "ProofGateChecks.Observations"],
   ];
-  it("every theorem of Glob, Eval, and Legacy uses only Lean's standard axioms", () => {
+  it("every theorem of Glob, Eval, Legacy, Witness, and Observations uses only Lean's standard axioms", () => {
     const names = MODULES.flatMap(([file, ns]) =>
       [...read(file).matchAll(/^theorem (\w+)/gm)].map((m) => `${ns}.${m[1] as string}`),
     );
@@ -108,8 +110,12 @@ describe("axioms of the Lean core (tasks 3.4 and 5.x)", () => {
         "ProofGate.Eval.findings_mono",
         "ProofGate.Eval.findings_exempt",
         "ProofGate.Eval.findings_iff_wf",
-        "ProofGate.Legacy.legacy_s3_unsound",
-        "ProofGate.Legacy.legacy_passrole_unsound",
+        "ProofGateChecks.Legacy.legacy_s3_unsound",
+        "ProofGateChecks.Legacy.legacy_passrole_unsound",
+        "ProofGateChecks.Witness.witness_rs03",
+        "ProofGateChecks.Witness.safe_demo_fixed",
+        "ProofGateChecks.Observations.obs_R01",
+        "ProofGateChecks.Observations.pass_P10",
       ]),
     );
     const build = spawnSync("lake", ["build"], { cwd: lean, encoding: "utf8" });
@@ -119,7 +125,11 @@ describe("axioms of the Lean core (tasks 3.4 and 5.x)", () => {
       const file = join(dir, "Axioms.lean");
       writeFileSync(
         file,
-        ["import ProofGate", ...names.map((n) => `#print axioms ${n}`)].join("\n"),
+        [
+          "import ProofGate",
+          "import ProofGateChecks",
+          ...names.map((n) => `#print axioms ${n}`),
+        ].join("\n"),
       );
       const run = spawnSync("lake", ["env", "lean", file], { cwd: lean, encoding: "utf8" });
       expect(run.status, run.stderr).toBe(0);

@@ -282,11 +282,15 @@ describe("paths through launch services (B2)", () => {
     expect(result.failed.size).toBe(0);
     for (const b of batch) expect(result.verdicts.get(b.id), String(b.id)).toBe(b.ts);
   }, 120_000);
-  it("generates the generalized Lean fields with the service", () => {
+  // Changed for spec proofgate-lean-evaluator, Step 3 (listed for the user's approval): the module no longer holds the
+  // Booleans `canLaunch` and `targetTrustsService` of the PassRole path. It holds the model (the trusted service and the
+  // launch action as data), and Lean computes the path.
+  it("writes the trusted service and the launch action into the Lean model", () => {
     const lean = generateLean(model(["ecs-tasks.amazonaws.com"], ["ecs:RunTask"]), config);
-    expect(lean).toContain("canLaunch := true");
-    expect(lean).toContain("targetTrustsService := true");
-    expect(lean).toContain('service := "ecs-tasks.amazonaws.com"');
+    expect(lean).toContain('["ecs-tasks.amazonaws.com"]');
+    expect(lean).toContain('compile "ecs:runtask"');
+    expect(lean).toContain('[("Dev", "Data", "arn:aws:s3:::protected-bucket")]');
+    expect(lean).not.toContain("canLaunch");
     expect(lean).not.toContain("canControlLambda");
   });
 });

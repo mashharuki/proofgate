@@ -369,9 +369,12 @@ describe("paths without iam:PassRole (design 5)", () => {
     expect(lean).toContain("canChange := true");
     expect(lean).toContain("runsAsTarget := true");
     expect(lean).toContain("targetCanAccess := true");
-    expect(lean).toContain("theorem generatedStackIsSafe : ProofGate.safe generatedPaths = true");
+    // Changed for spec proofgate-lean-evaluator, Step 3 (listed for the user's approval): the first theorem is the
+    // certificate of the PassRole findings (a safe stack here, because the path has no `iam:PassRole`), and the second theorem
+    // states the verdict of the rows (here: unsafe, because the principal can change the function).
+    expect(lean).toContain("theorem generatedStackIsSafe : ∀ P ∈ generatedModel.roles");
     expect(lean).toContain(
-      "theorem generatedImplicitIsSafe : ProofGate.safeImplicit generatedImplicit = true",
+      "theorem generatedImplicitVerdict : ProofGate.safeImplicit generatedImplicit = false",
     );
   });
   it("emits an empty second list for a model without resources", () => {

@@ -57,6 +57,7 @@ Part of `pnpm test`. They compare an independent oracle, the TypeScript evaluato
 - Replay one failure: `PROOFGATE_PBT_SEED=<seed> PROOFGATE_PBT_ONLY=<case> pnpm exec vitest run tests/pbt/model-agreement.test.ts` (or `extractor.test.ts`). A failure report prints the seed, the case index, the reduced Case as JSON, and this command.
 - Routine extra seeds: at most `PROOFGATE_PBT_CASES=5000` with `PROOFGATE_PBT_LEAN_CASES=2000`. 20,000 Cases is a manual deep profile only (one Lean launch per 4,000 Cases).
 - Add a regression: save the reduced Case as `tests/pbt/regressions/<name>.json` (`name`, `note`, `label`, `expectedTs`, `config`, `model`).
+- The batch harness wraps each Case in a namespace and checks `findings` with `native_decide` (speed; the kernel check is in `tests/lean-certificate.test.ts`). `tests/pbt/lean-mutants.test.ts` runs five broken copies of the Lean evaluator in one launch; each must differ from the TypeScript list on some Case. 2000 Lean-checked Cases take about 100 s.
 - A harness error (oracle label differs from the independent oracle, `generateLean` output shape changed) is a defect of the tests, not of the product. A Lean error that maps to no Case is an infrastructure failure, never a pass.
 - These tests are not covered by `pnpm typecheck`. Check them with a temporary tsconfig.
 

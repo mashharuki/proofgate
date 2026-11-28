@@ -10,12 +10,13 @@ Any doubt means rejection. Never turn an unknown into "safe".
 - A Lambda function, CodeBuild project, or state machine whose role cannot be identified (parameter, import, role outside the template), and that a principal can change with an action of `implicit-actions.ts`, is rejected with `PG-IAM-003` (`unknownRoleFindings`).
 - A role that can be passed, reaches a protected bucket, and trusts a service that appears in no value of the launch table is rejected with `PG-IAM-003` (`unknownTrustFindings`).
 - An unreadable template, or a Lean or Lake execution failure, reports `PG-IAM-003`.
-- A Lean failure to run is not the same as Lean rejecting the theorem. Only the explicit markers `PROOFGATE_SAFE` and `PROOFGATE_UNSAFE` count as decisions.
+- A Lean failure to run is not the same as Lean rejecting the theorem. Only the explicit markers `PROOFGATE_SAFE` and `PROOFGATE_UNSAFE` count as decisions, and only with Lean's exit code 0, a `PROOFGATE_METHOD` line, and a list of findings equal to the TypeScript list. A marker with a non-zero exit code is `PG-IAM-003` (both lists in the message). A model that cannot be written as a Lean module (a lone surrogate; protected ARNs with and without a wildcard mixed together with a `_generated_` Resource) is `PG-IAM-003`.
 - Do not add a code path that skips verification or downgrades an error to a warning.
 
 ## TypeScript and Lean must agree
 
-`evaluate` in `core` and the Lean theorem must give the same verdict for every model. If they disagree, `ProofGateValidator` fails closed with `PG-IAM-003`. Changes to the evaluator, the generator, or the Lean core need tests that exercise both sides.
+`evaluate` in `core` and the Lean `findings` must give the same list of `PG-IAM-004` PassRole findings for every model (and the same verdict for the other two shapes). Lean proves `findings` equal to the rule `EscalatesTo` over request strings (`findings_iff`); each stack's certificate checks that Lean's list equals the TypeScript list. If they disagree, `ProofGateValidator` fails closed with `PG-IAM-003` and names both lists. Changes to the evaluator, the generator, or the Lean core need tests that exercise both sides, and a change to `Spec.lean` or `Eval.lean` must keep `findings_iff` proved (no `sorry`).
+- The certificate is checked by the Lean kernel (`decide +kernel`). Only a template with an Allow action pattern that has a wildcard in its service part (before the first `:`, other than `*` alone) uses `native_decide`, and then the Lean compiler is trusted. The plugin states the method in the terminal and in the report. Do not add another use of `native_decide`.
 
 ## Matching rules that are decided
 
@@ -31,11 +32,13 @@ Any doubt means rejection. Never turn an unknown into "safe".
 
 ## Trust boundary
 
-Trusted: the extractor, the action and resource matcher, the Lean generator, the pinned Lean toolchain, and the assumption that the synthesized template matches what is deployed.
+Trusted: the extractor, the input normalization in TypeScript (lowercase, regional service principals, bucket ARNs; listed in `ProofGate/Spec.lean`), the AWS tables, the Lean generator (it writes the model), the pinned Lean toolchain and kernel, the rule `EscalatesTo` itself (our model of IAM, compared with 58 observations of the real engine), and the assumption that the synthesized template matches what is deployed. The Booleans of the two other shapes are computed by TypeScript.
 
 Not modeled: SCPs, permissions boundaries, session policies, resource policies, explicit-deny interplay, transitive role assumption, cross-stack and cross-account references, `iam:PassedToService` and other conditions, drift after deploy.
 
-The Lean theorem proves a property of the generated finite model only. Do not claim it proves the extractor, the generator, or AWS IAM semantics. Docs and demo text must keep that wording accurate.
+Lean proves that its computation equals the rule over request strings, for every model, and checks each stack against the TypeScript list. Do not claim that it proves the extractor, the generator, the normalization, or AWS IAM semantics, and do not say that Lean "independently" proves a stack safe: the model comes from TypeScript. Docs and demo text must keep that wording accurate.
+- Role `Path` is `/` only (the extractor rejects others). `RoleIdent` in `Spec.lean` relies on it.
+- Policy strings contain no U+0000 (the extractor rejects it). The unknown name of an unnamed role is modeled with it.
 
 ## Hygiene
 
