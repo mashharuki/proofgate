@@ -46,7 +46,9 @@ describe("Model-level agreement (oracle, TypeScript, Lean)", () => {
       if (!(error instanceof HarnessError)) throw error;
       harnessError = formatHarnessError(config.seed, undefined, error.message);
     }
-  }, 180_000);
+    // The limit rose from 180 s to 600 s for spec proofgate-lean-evaluator, Step 3 (listed for the user's approval): each Lean case
+    // now holds the whole model, so 2000 Lean-checked Cases take about 100 s instead of about 10 s. Only the time limit changed.
+  }, 600_000);
 
   it("has no harness error (O1 equals O2, generateLean shape is as expected)", () => {
     expect(harnessError).toBeUndefined();

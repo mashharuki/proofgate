@@ -106,7 +106,11 @@ describe("ProofGate finite model", () => {
     expect(evaluate(nonLambdaTarget, { protectedBucketArns: [protectedBucketArn] })).toEqual([]);
   });
 
-  it("generates a Lean theorem that rejects the vulnerable model", () => {
+  // Changed for spec proofgate-lean-evaluator, Step 3 (listed for the user's approval): the module for the vulnerable model
+  // no longer fails to check. It proves that Lean finds the path that TypeScript finds (`generatedFindings`), and that the rule
+  // holds for it (`generatedStackIsUnsafe`). The unsafe verdict is the marker and the finding. A module that disagrees with
+  // TypeScript fails (tests/lean-certificate.test.ts).
+  it("generates a Lean module that proves the path of the vulnerable model", () => {
     const directory = mkdtempSync(join(tmpdir(), "proofgate-test-"));
     const file = join(directory, "Generated.lean");
     writeFileSync(
@@ -118,9 +122,11 @@ describe("ProofGate finite model", () => {
       encoding: "utf8",
     });
     rmSync(directory, { recursive: true, force: true });
-    expect(result.status).not.toBe(0);
-    expect(`${result.stdout}\n${result.stderr}`).toContain("ProofGate.safe generatedPaths = true");
-  });
+    const output = `${result.stdout}\n${result.stderr}`;
+    expect(result.status).toBe(0);
+    expect(output).toContain("PROOFGATE_UNSAFE");
+    expect(output).toContain(`PROOFGATE_FINDING\tDeveloperRole\tDataRole\t${protectedBucketArn}`);
+  }, 60_000);
 
   it("emits an explicit Lean decision marker", () => {
     expect(generateLean(vulnerableModel, { protectedBucketArns: [protectedBucketArn] })).toContain(
@@ -254,7 +260,10 @@ describe("CDK plugin fail-closed behavior", () => {
     >[0]);
 
     rmSync(directory, { recursive: true, force: true });
-    expect(report).toEqual({ success: true, violations: [] });
+    // Changed for spec proofgate-lean-evaluator, Step 3 (listed for the user's approval): the report also carries the method
+    // of the certificate in `metadata` (requirement L3.2). `success` and `violations` are unchanged.
+    expect(report).toMatchObject({ success: true, violations: [] });
+    expect(report.metadata?.["proofgate.lean.method"]).toBe("template.json: kernel");
     // The cold build of the bundled Lean library takes about 5 s since spec proofgate-lean-evaluator added Glob, Tables,
     // and Spec (it took about 1 s before), which is at vitest's default limit of 5 s. Only the time limit changed.
     // Leanのライブラリが大きくなり、未ビルドからのビルドが約5秒かかるため、時間の上限だけを延ばします。

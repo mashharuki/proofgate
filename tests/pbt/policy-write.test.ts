@@ -390,10 +390,12 @@ describe("roles that change IAM themselves (PG-IAM-005)", () => {
     expect(lean).toContain("canWrite := true");
     expect(lean).toContain("reachesAfterWrite := true");
     expect(lean).toContain("notExempt := true");
+    // Changed for spec proofgate-lean-evaluator, Step 3 (listed for the user's approval): the theorem states the verdict of the
+    // rows (here: unsafe), and the PassRole certificate is `generatedStackIsSafe` over the model (no PassRole path here).
     expect(lean).toContain(
-      "theorem generatedPolicyWriteIsSafe : ProofGate.safePolicyWrite generatedPolicyWrite = true",
+      "theorem generatedPolicyWriteVerdict : ProofGate.safePolicyWrite generatedPolicyWrite = false",
     );
-    expect(lean).toContain("theorem generatedStackIsSafe : ProofGate.safe generatedPaths = true");
+    expect(lean).toContain("theorem generatedStackIsSafe : ∀ P ∈ generatedModel.roles");
   });
   it("emits an exempt row with notExempt := false", () => {
     const lean = generateLean(model(dev([[WRITE, [arn("dev-role")]]])), {
