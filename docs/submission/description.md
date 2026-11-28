@@ -39,7 +39,7 @@ On `examples/vulnerable-app`, without an AWS account:
 ProofGate stitches together parts that are not usually combined:
 
 - AWS CDK's validation plugin API;
-- the Lean 4 theorem prover, with `native_decide` on a generated module;
+- the Lean 4 theorem prover: a generated module holds the model, Lean computes the findings, and its kernel checks them against TypeScript's;
 - data generated from the AWS Service Reference;
 - the 91 AWS privilege-escalation paths of Datadog's pathfinding.cloud (Apache-2.0), used as a benchmark: 60 are reported today;
 - an independent test oracle, checked against decisions of the real IAM engine.
@@ -51,8 +51,9 @@ On the same stack, cdk-nag 3.1.0 (`AwsSolutionsChecks`) reports three wildcard f
 ## Limits
 
 - Not modeled: SCPs, permissions boundaries, resource policies, explicit deny, conditions, role chains, IAM users and groups, cross-stack references, and changes after deployment.
-- Lean proves a property of the finite model that TypeScript builds. It does not prove IAM or CloudFormation semantics.
-- The extractor and the evaluator are trusted. They are tested against an independent oracle.
+- Lean proves that its computation equals a rule written over request strings, and checks each stack against it. The rule is our model of IAM, compared with 58 decisions of the real IAM engine. It does not prove IAM or CloudFormation semantics.
+- The extractor, the input normalization, and the generated tables are trusted. They are tested against an independent oracle.
+- Two smaller shapes of the rules still use Booleans that TypeScript computes.
 
 ## Try it
 

@@ -83,8 +83,13 @@ The rule in steering is that a failing gate means the task is not done. During t
 
 ## Trust boundary (what Lean does and does not prove)
 
-TypeScript reads the synthesized CloudFormation and computes a few Boolean facts per candidate path. Lean decides that no candidate has all its facts true. This is a proof about that finite model.
+From 1.3.0, TypeScript writes the model of the synthesized CloudFormation as a Lean module, and Lean computes the `PG-IAM-004` findings of the `iam:PassRole` shape itself. The computation is proved equal, for every model, to a rule written over AWS request strings. For each stack, Lean's kernel checks that its list equals the TypeScript list. This is a proof about the model.
 
-- The extractor, the evaluator, the generated AWS tables, and the assumption that the synthesized template is what gets deployed are trusted, and they are tested against the independent oracle.
+- The extractor, the normalization in TypeScript, the generated AWS tables, and the assumption that the synthesized template is what gets deployed are trusted, and they are tested against the independent oracle.
+- The rule is our model of IAM, compared with 58 decisions of the real IAM engine.
+- Two smaller shapes (a change of an existing function, and a role that changes IAM itself) still use Booleans that TypeScript computes.
 - If TypeScript and Lean disagree, or Lean cannot run, the stack is rejected.
 - Lean does not prove CloudFormation or IAM semantics ([`docs/PROOFS.md`](../PROOFS.md)).
+## What writing the rule as a proof found
+
+Before 1.3.0, Lean only took the conjunction of four Booleans that TypeScript had computed, so nearly all of the reasoning was in TypeScript and the check that "TypeScript and Lean agree" was close to empty. Kiro and the author moved the computation into Lean and stated the rule over strings first, then proved that the computation equals it. Writing the rule over strings, without any pattern intersection, found a real false negative in the published 1.2.0: a PassRole Resource without the substring `:role/` (for example `arn:aws:iam::123456789012:*`) was never read as denoting a role, although the real IAM engine matches it (three observations of 2026-11-21). A stack with that Resource passed the gate. It was fixed first and on its own (1.2.1), the earlier algorithms were written in Lean, and `legacy_passrole_unsound` proves that they miss what the rule has.

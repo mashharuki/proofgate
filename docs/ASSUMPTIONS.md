@@ -18,7 +18,9 @@ English: the other shape (no `iam:PassRole`) needs three conditions: the princip
 
 - CloudFormation ExtractorとAction・Resource Matcherの実装
 - TypeScriptからLeanへのGenerator
-- バージョン固定済みLeanコンパイラ、`native_decide`が使用するランタイム、Leanカーネル
+- バージョン固定済みLeanツールチェーンとLeanカーネル。Leanのコンパイラと、`native_decide`が使うランタイムは、サービス名の部分にワイルドカードのあるアクションのパターンがあるテンプレートの証明書だけで信頼する（証明書ごとに検査方法を出力する）
+- TypeScriptで行う入力の正規化（小文字化、地域付きサービスの読み替え、保護バケットARNの正規化。`ProofGate/Spec.lean`の冒頭に列挙）と、`generateLean`がモデルを書くこと
+- 規則`EscalatesTo`がIAMの挙動を表すこと。IAMポリシーエンジンの観測58件（`ProofGateChecks/Observations.lean`）で確かめた範囲だけ
 - 合成されたCloudFormationテンプレートが予定されるデプロイ内容を表していること
 - AWS IAMと各起動サービスが公開仕様どおりに動作すること
 - AWS Service Referenceの`iam:PassedToService`の値が正しいこと（起動アクションの表はこの値から生成します）

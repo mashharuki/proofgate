@@ -36,10 +36,10 @@ ProofGateは、CDKの合成処理に次の検証パイプラインを追加し�
 1. **CloudFormationを取得する**: CDK Validation Pluginとして、`cdk synth`が生成したテンプレートを受け取ります。
 2. **IAM情報を抽出する**: ロール、インラインポリシー、信頼関係、`Action`、`Resource`を、CDKに依存しない中間モデルへ変換します。
 3. **候補経路を評価する**: TypeScript評価器が、PassRole、起動アクション、そのサービスへの信頼、保護対象S3アクセスの組み合わせを、サービスごとに列挙します。起動アクションは、AWS Service Referenceから生成した表（879件）です。あわせて、ロールで動く既存のリソースを変更できる経路（PassRoleなし）と、ロールがIAMを書き換えられる経路も列挙します。
-4. **Leanで安全条件を検査する**: 3種類の候補経路の一覧（`EscalationPath`、`ImplicitPath`、`PolicyWritePath`）からLeanモジュールを生成し、完全な権限昇格経路が存在しないことを固定されたLeanツールチェーンで判定します（[証明](docs/PROOFS.md)）。
+4. **Leanで安全条件を検査する**: モデル（ロール、Statement、信頼するサービス、保護バケット）をLeanモジュールとして書き、`iam:PassRole`の経路の指摘をLeanが自分で計算します。その計算が、文字列で書いた規則と一致することは、すべてのモデルについて証明してあります。生成したモジュールは、Leanの一覧がTypeScriptの一覧と等しいことを、Leanのカーネルに検査させます。他の2つの形（`ImplicitPath`、`PolicyWritePath`）は、真偽値の論理積をLeanが検査します（[証明](docs/PROOFS.md)）。
 5. **CDKへ結果を返す**: 危険な経路は`PG-IAM-004`（ロールがIAMを書き換える経路は`PG-IAM-005`）として拒否し、未対応構文やTypeScriptとLeanの判定不一致は`PG-IAM-003`としてFail Closedで拒否します。
 
-Leanが検査する事実は、CloudFormationからTypeScriptで抽出・構成された候補経路です。そのため、ProofGateはLeanがIAMやCloudFormationの意味論全体を独立して証明すると主張しません。抽出器とTypeScript評価器はテストおよび独立Oracleで検証し、Leanは生成された安全条件を機械的に検査する、という責務分担を採用しています。
+LeanがIAMやCloudFormationの意味論全体を証明するとは主張しません。Leanが扱うのは、CloudFormationからTypeScriptで抽出・正規化して書いたモデルです。抽出器、入力の正規化、AWSの表は信頼する部分で、テストと独立Oracleで検証します。規則は、私たちのIAMのモデルで、IAMポリシーエンジンの観測58件と比べてあります。TypeScript評価器は、Leanとは独立した第二の実装として残し、両者が食い違えばデプロイ前に拒否します。
 
 このリポジトリはKiroに依存しません。TypeScript、Lean 4、pnpm、およびAWS CDKの安定版`IPolicyValidationPlugin` APIを使用します。
 
@@ -132,7 +132,7 @@ Validations.of(app).addPlugins(
 );
 ```
 
-プラグインは`IPolicyValidationContext.templatePaths`を読み取り、意図的に範囲を限定したIAMモデルを抽出します。次に、具体的なLeanモジュールを生成し、完全な権限昇格経路が存在しないことをLeanカーネルに検査させます。未対応のポリシー構文は`PG-IAM-003`として報告し、Fail Closedで拒否します。
+プラグインは`IPolicyValidationContext.templatePaths`を読み取り、意図的に範囲を限定したIAMモデルを抽出します。次に、モデルをLeanモジュールとして書き、Leanが計算した指摘の一覧がTypeScriptの一覧と等しいことを、Leanカーネルに検査させます。未対応のポリシー構文は`PG-IAM-003`として報告し、Fail Closedで拒否します。
 
 ## 導入ガイド
 

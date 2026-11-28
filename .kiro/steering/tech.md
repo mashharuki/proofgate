@@ -15,7 +15,7 @@
 
 - Pin exact versions of dev tools. Do not update dependencies without being asked.
 - Existing source comments and docs are in Japanese. Keep them. Add English alongside, never replace.
-- The Lean project is built on first verification by the published package (`lake build`). Do not commit `.lake`.
+- The Lean project is built on first verification by the published package (`lake build ProofGate`, about 10 s). `ProofGateChecks` (counterexamples, witnesses, observations) is built by `lake build` in CI and tests only. Do not commit `.lake`.
 - Lean sources must not contain `sorry` or project-defined `axiom`. CI audits this.
 - Generated tests use an in-repo seeded generator and shrinker. No property-testing library is used (`fast-check` was evaluated and rejected: per-value shrinking conflicts with batched Lean launches).
 - `pnpm typecheck` does not cover `tests/`, by the user's decision. Check new test code with a temporary tsconfig that extends `tsconfig.base.json`; do not add a tests tsconfig or change the typecheck script.
