@@ -233,7 +233,7 @@ function withFakeLake(output: string, status: number, run: () => void): void {
     rmSync(directory, { recursive: true, force: true });
   }
 }
-function validate(model: StackModel) {
+function validate(model: StackModel, override: ProofGateConfig = config) {
   const directory = mkdtempSync(join(tmpdir(), "proofgate-cert-template-"));
   const templatePath = join(directory, "T.template.json");
   const template = {
@@ -270,7 +270,7 @@ function validate(model: StackModel) {
   };
   writeFileSync(templatePath, JSON.stringify(template));
   try {
-    const validator = new ProofGateValidator({ ...config, leanDirectory: lean });
+    const validator = new ProofGateValidator({ ...override, leanDirectory: lean });
     return (validator.validate as (c: unknown) => ReturnType<ProofGateValidator["validate"]>)({
       templatePaths: [templatePath],
     });
@@ -340,6 +340,22 @@ describe("plugin: how it reads Lean's answer", () => {
   it("does not accept a marker without a method line", () => {
     withFakeLake('"PROOFGATE_SAFE"', 0, () => {
       expect(validate(safe).success).toBe(false);
+    });
+  });
+  it("rejects with PG-IAM-003 a mix of protected ARNs with and without a wildcard and a `_generated_` Resource", () => {
+    // The Lean model cannot be written for this combination (one `reach` list per role), so the plugin must not decide.
+    // Lean never runs: the real lake is used, and the generator fails first.
+    const model = stack([stmt(["iam:PassRole"], ["arn:aws:iam::*:role/_generated_Other"])]);
+    const report = validate(model, { protectedBucketArns: ["arn:aws:s3:::prot-*", BUCKET] });
+    expect(report.success).toBe(false);
+    expect(report.violations.map((v) => v.ruleName)).toEqual(["PG-IAM-003"]);
+    expect(report.violations[0]?.description).toContain("cannot write the Lean model");
+    expect(report.violations[0]?.description).toContain("mixed");
+  });
+  it("still decides the same stack when the protected ARNs are all of one kind", () => {
+    withFakeLake('PROOFGATE_METHOD kernel\n"PROOFGATE_SAFE"', 0, () => {
+      const model = stack([stmt(["iam:PassRole"], ["arn:aws:iam::*:role/_generated_Other"])]);
+      expect(validate(model, { protectedBucketArns: [BUCKET] }).success).toBe(true);
     });
   });
 });
