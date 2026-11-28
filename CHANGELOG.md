@@ -2,6 +2,26 @@
 
 All published packages (`@proofgate-cdk/model`, `@proofgate-cdk/extractor`, `@proofgate-cdk/core`, `@proofgate-cdk/cdk-plugin`) share one version.
 
+## 1.3.0 - 2026-11-30
+
+Upgrade notes: no verdict changes. Against 1.2.1, all seven sets of realistic Patterns give the same output, the 24 trial variants the same results, and the pathfinding.cloud benchmark the same 60 of 91. The generated Lean module and the plugin output change (below), and `@proofgate-cdk/core` exports one new function, `leanExpectedFindings`. A gated `cdk synth` takes about 3 s longer for a stack that has a `PG-IAM-004` path (the demo: 2.3 s to 5.4 s).
+
+### Changed: Lean computes the `PG-IAM-004` findings of the `iam:PassRole` shape itself
+
+Up to 1.2.1, TypeScript computed four Booleans per candidate path and Lean took their conjunction. Now the generated module holds the model (roles, statements, trusted services, protected buckets, `allowedPassRoleTargets`), and Lean computes the findings from it with `findings` (`ProofGate/Eval.lean`). The main theorem `findings_iff` proves, for every model, that `findings` equals a rule written over AWS request strings (`EscalatesTo`, `ProofGate/Spec.lean`); `intersect_iff` and `globMatch_iff` (`ProofGate/Glob.lean`) connect the matching to the strings. For each stack, Lean's kernel checks that its list equals the list of the TypeScript evaluator: a safe stack gets `generatedStackIsSafe`, an unsafe one gets `generatedFindings` and `generatedStackIsUnsafe`. The check is `decide +kernel`, so Lean's compiler is no longer trusted, except for a template with an Allow action pattern that has a wildcard in its service part (for example `lambda*:create*`), which uses `native_decide`. The plugin writes the method of each certificate to standard error and to the CDK report (`metadata`, key `proofgate.lean.method`). If the two lists differ, or the check does not finish, the stack is rejected with `PG-IAM-003` and the message shows both lists. The two other shapes (paths without `iam:PassRole`, and `PG-IAM-005`) keep their Boolean rows, and Lean takes their conjunction; their theorems now state the TypeScript verdict (`generatedImplicitVerdict`, `generatedPolicyWriteVerdict`) and use the kernel.
+
+### Added: the specification is tested without the algorithm
+
+A second Lean library, `ProofGateChecks`, is built by `lake build` (the plugin builds only `lake build ProofGate`, about 10 s cold): counterexample theorems for the old S3 check (before 1.0) and the 1.2.0 PassRole check, witnesses that prove the rule from concrete strings for RS-03, the demo, and the three F1 Resources, five safe layouts, and the 58 observations of the real IAM engine and 13 PassRole rows as theorems (written by `scripts/lean-observations.mjs`). The rows where the model reads a case-sensitive, literal-account, or bare-name Resource the other way are named `_deviation` and are all on the over-approximating side. All theorems use only Lean's standard axioms (a test checks).
+
+### Changed: a protected ARN with a wildcard mixed with ARNs without one, and a `_generated_` Resource
+
+In that combination the Lean model cannot be written (the evaluator reads `_generated_<ID>` as `*` for bucket access only, for the protected ARNs that have a wildcard), and the stack is rejected with `PG-IAM-003`. No Pattern or test has this combination. With every protected ARN holding a wildcard, the model carries a separate statement list for bucket access (`Role.reach`), and the result is unchanged.
+
+### Docs
+
+`docs/PROOFS.md` is rewritten (Japanese and English): the theorems, the certificate and its method, and a table of what is trusted before and after.
+
 ## 1.2.1 - 2026-11-28
 
 ### Fixed: `iam:PassRole` Resources without the literal `:role/` were never counted

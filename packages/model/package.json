@@ -1,6 +1,6 @@
 {
   "name": "@proofgate-cdk/model",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "CDK-independent intermediate representation for ProofGate IAM validation.",
   "type": "module",
   "main": "./dist/index.js",

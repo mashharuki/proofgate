@@ -301,7 +301,10 @@ describe("CDK integration", () => {
     const rejected = run("vulnerable-app", "synth:proofgate");
     expect(rejected.status).not.toBe(0);
     expect(`${rejected.stdout}\n${rejected.stderr}`).toContain("PG-IAM-004");
-  }, 30_000);
+    // The limit rose from 30 s to 120 s for spec proofgate-lean-evaluator, Step 4 (listed for the user's approval): the four
+    // synths take about 12 s alone, but about 35 s while the other test files run in parallel (the Lean checks are heavier now).
+    // Only the time limit changed.
+  }, 120_000);
 });
 
 /** Extractorテストで共有する、Lambdaから引き受け可能な単一ロールのCloudFormationです。 */
