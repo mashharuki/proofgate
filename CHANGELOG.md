@@ -2,7 +2,7 @@
 
 All published packages (`@proofgate-cdk/model`, `@proofgate-cdk/extractor`, `@proofgate-cdk/core`, `@proofgate-cdk/cdk-plugin`) share one version.
 
-## 1.3.0 - 2026-11-30
+## 1.3.0 - 2026-11-28
 
 Upgrade notes: no verdict changes. Against 1.2.1, all seven sets of realistic Patterns give the same output, the 24 trial variants the same results, and the pathfinding.cloud benchmark the same 60 of 91. The generated Lean module and the plugin output change (below), and `@proofgate-cdk/core` exports one new function, `leanExpectedFindings`. A gated `cdk synth` takes about 3 s longer for a stack that has a `PG-IAM-004` path (the demo: 2.3 s to 5.4 s).
 
