@@ -86,18 +86,25 @@ export function launchesFor(caseCount: number): number {
 }
 
 /** `generate`（本物の`generateLean`）の出力を束ね、行範囲つきのLeanソースを作ります。 */
+/** 変異体の検査用に、先頭に置く行と、各Caseの名前空間の中に足す行を渡せます（Leanの評価器の変異体、tests/pbt/lean-mutants.test.ts）。 */
+export interface BatchExtras {
+  readonly prelude: readonly string[];
+  readonly perCase: (id: number) => readonly string[];
+}
 export function buildBatchSource(
   cases: readonly BatchCase[],
   generate: (model: StackModel, config: ProofGateConfig) => string,
+  extras?: BatchExtras,
 ): BatchSource {
   const blocks: string[] = [
     "import ProofGate.Security",
     "import ProofGate.Eval",
     "open ProofGate.Spec ProofGate.Glob ProofGate.Eval",
+    ...(extras?.prelude ?? []),
   ];
   const ranges: Range[] = [];
-  // 次のブロックが始まる行番号（1始まり）。先頭のimport行とopen行が1〜3行目です。
-  let nextLine = 4;
+  // 次のブロックが始まる行番号（1始まり）。先頭のimport行とopen行が1〜3行目で、その後に前置きの行が続きます。
+  let nextLine = 4 + (extras?.prelude.length ?? 0);
   for (const batchCase of cases) {
     const output = generate(batchCase.model, batchCase.config);
     const body =
@@ -119,6 +126,7 @@ export function buildBatchSource(
       ),
       `#eval s!"PGCASE ${id} {if (findings generatedModel).isEmpty && ${all} then "SAFE" else "UNSAFE"}"`,
       `theorem thm_${id} : ((findings generatedModel).isEmpty && ${all}) = ${batchCase.ts === "safe"} := by native_decide`,
+      ...(extras?.perCase(id) ?? []),
       `end case_${id}`,
     ].join("\n");
     const height = block.split("\n").length;

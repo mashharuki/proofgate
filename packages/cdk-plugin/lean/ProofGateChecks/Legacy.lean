@@ -1,7 +1,7 @@
 import ProofGate.Eval
 
 /-!
-# ProofGate.Legacy
+# ProofGateChecks.Legacy
 
 以前の実装の判定をLeanに写し、規則`EscalatesTo`の一部が成り立つのに、その判定が「なし」と言う例を証明します
 （spec `proofgate-lean-evaluator`, design 5.4）。「主定理は、自分たちの以前の実装では成り立たなかった」ことの証拠です。
@@ -15,7 +15,7 @@ check says no. Evidence that the main theorem `findings_iff` does not hold for o
   Resource, so `arn:aws:iam::123456789012:*` was missed although it denotes the role.
 -/
 
-namespace ProofGate.Legacy
+namespace ProofGateChecks.Legacy
 open ProofGate.Glob ProofGate.Spec ProofGate.Eval
 
 /-! ## D1: the S3 check before 1.0 -/
@@ -72,4 +72,4 @@ theorem legacy_passrole_path :
     findings ⟨[dataRole, deployer], ["arn:aws:s3:::bkt"], []⟩ = [("Dev", "Data", "arn:aws:s3:::bkt")] := by
   decide +kernel
 
-end ProofGate.Legacy
+end ProofGateChecks.Legacy

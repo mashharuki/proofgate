@@ -376,20 +376,21 @@ export class ProofGateValidator implements IPolicyValidationPlugin {
   }
 
   /**
-   * 同梱したLeanソースを固定ツールチェーンでビルドします。
+   * 同梱したLeanソースを固定ツールチェーンでビルドします。`ProofGate`だけをビルドします（`ProofGateChecks`は仕様の検査で、
+   * 実行には要らないため、初回のビルドを短くします）。
    * 古い`.olean`が残っていてもLakeが再生成するため、Lean更新後のヘッダー不一致を防げます。
    */
   private prepareLean(): string | null {
     if (this.leanBuildError !== undefined) return this.leanBuildError;
 
-    let result = spawnSync("lake", ["build"], {
+    let result = spawnSync("lake", ["build", "ProofGate"], {
       cwd: this.leanDirectory,
       encoding: "utf8",
     });
     let output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
     if (result.status !== 0 && output.includes("incompatible header")) {
       rmSync(join(this.leanDirectory, ".lake", "build"), { recursive: true, force: true });
-      result = spawnSync("lake", ["build"], {
+      result = spawnSync("lake", ["build", "ProofGate"], {
         cwd: this.leanDirectory,
         encoding: "utf8",
       });

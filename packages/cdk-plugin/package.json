@@ -19,6 +19,8 @@
     "lean/lake-manifest.json",
     "lean/ProofGate.lean",
     "lean/ProofGate/**/*.lean",
+    "lean/ProofGateChecks.lean",
+    "lean/ProofGateChecks/**/*.lean",
     "README.md",
     "LICENSE"
   ],
