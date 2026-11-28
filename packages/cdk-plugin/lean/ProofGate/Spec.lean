@@ -34,14 +34,22 @@ structure Stmt where
   resources : List (List Tok)
   deriving Repr
 
-/-- A role. `id` is the CloudFormation logical ID (identity of the role); `idLower` is it in lowercase (for matching). -/
+/-- A role. `id` is the CloudFormation logical ID (identity of the role); `idLower` is it in lowercase (for matching).
+`reach` holds the statements that are read for access to a protected bucket. They equal `stmts`, except that, when the
+protected bucket ARN has a wildcard, the evaluator reads an opaque name `_generated_<ID>` in a Resource as `*` there (and
+only there). -/
 structure Role where
   id : String
   idLower : String
   name : Option String
   trusts : List String
   stmts : List Stmt
+  reach : List Stmt
   deriving Repr
+
+/-- A role whose statements are read the same way for every use. -/
+def Role.plain (id idLower : String) (name : Option String) (trusts : List String) (stmts : List Stmt) : Role :=
+  ⟨id, idLower, name, trusts, stmts, stmts⟩
 
 /-- The model of one template: roles, protected bucket ARNs, and `allowedPassRoleTargets` (logical IDs). -/
 structure Model where
@@ -101,8 +109,8 @@ def Trusts (t : Role) (svc : String) : Prop := svc ∈ t.trusts ∨ "*" ∈ t.tr
 /-- The target reaches the protected bucket: an object action on some object of the bucket, or a bucket-grant action on
 the bucket itself. -/
 def Reaches (t : Role) (b : String) : Prop :=
-  (∃ a ∈ Tables.objectActions, ∃ key, Allowed t.stmts a.toList (b.toList ++ '/' :: key)) ∨
-  (∃ a ∈ Tables.bucketGrantActions, Allowed t.stmts a.toList b.toList)
+  (∃ a ∈ Tables.objectActions, ∃ key, Allowed t.reach a.toList (b.toList ++ '/' :: key)) ∨
+  (∃ a ∈ Tables.bucketGrantActions, Allowed t.reach a.toList b.toList)
 
 /-- The rule: P can pass T to a service that T trusts and that P can launch, and T reaches the protected bucket. T is not
 P, and T is not in `allowedPassRoleTargets`. -/

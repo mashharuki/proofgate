@@ -614,11 +614,10 @@ function launchActionsOf(statements: readonly StatementModel[], service: string)
   return [...out];
 }
 /**
- * 4条件をすべて満たす経路を、説明可能なViolationへ変換するTypeScript参照実装です。
- * 起点・対象・バケットの組ごとに1件です（最初に見つかったサービスで説明します）。
- * One violation per principal, target, and bucket, explained with the first service that gives a path.
+ * `iam:PassRole`と起動アクションの経路（PG-IAM-004の1つ目の形）だけを、起点・対象・バケットの組ごとに1件返します。
+ * The PassRole paths only (the first shape of PG-IAM-004), one violation per principal, target, and bucket.
  */
-export function evaluate(model: StackModel, config: ProofGateConfig): Violation[] {
+function passRoleViolations(model: StackModel, config: ProofGateConfig): Violation[] {
   const violations: Violation[] = [];
   const seen = new Set<string>();
   for (const candidate of candidatePaths(model, config)) {
@@ -640,6 +639,15 @@ export function evaluate(model: StackModel, config: ProofGateConfig): Violation[
       explanation: `${principal.logicalId} can pass role ${target.logicalId} to ${service} and launch it (${launchActionsOf(launch, service).join(", ")}); ${target.logicalId} trusts ${service} and can access protected bucket ${bucketArn}.`,
     });
   }
+  return violations;
+}
+/**
+ * 4条件をすべて満たす経路を、説明可能なViolationへ変換するTypeScript参照実装です。
+ * 起点・対象・バケットの組ごとに1件です（最初に見つかったサービスで説明します）。
+ * One violation per principal, target, and bucket, explained with the first service that gives a path.
+ */
+export function evaluate(model: StackModel, config: ProofGateConfig): Violation[] {
+  const violations: Violation[] = passRoleViolations(model, config);
   for (const c of implicitCandidates(model, config)) {
     if (c.change.length === 0 || c.bucketAccess.length === 0) continue;
     const actions = new Set(
@@ -700,32 +708,198 @@ export function unknownTrustFindings(
   }
   return [...found.values()];
 }
-const leanString = (value: string) => JSON.stringify(value);
 /**
- * 候補経路を具体的なLean値として直列化し、安全性定理を決定的に生成します。
- * #evalのマーカーは「定理が偽」と「Lean自体の実行失敗」を呼び出し側が区別するために使います。
+ * Leanの文字列リテラルにします。Leanが読めない文字（対になっていないサロゲート）は、黙って別の文字にせず、例外にします
+ * （プラグインがPG-IAM-003として報告します）。
+ * A Lean string literal. A character that Lean cannot read (a lone surrogate) is an error, never silently replaced
+ * (the plugin reports it as PG-IAM-003).
+ */
+function leanString(value: string): string {
+  if (/\p{Cs}/u.test(value)) {
+    throw new Error(
+      "A string of the model cannot be written as a Lean string (it holds a lone surrogate)",
+    );
+  }
+  let out = '"';
+  for (const char of value) {
+    const code = char.codePointAt(0) ?? 0;
+    if (char === '"') out += '\\"';
+    else if (char === "\\") out += "\\\\";
+    else if (char === "\n") out += "\\n";
+    else if (char === "\r") out += "\\r";
+    else if (char === "\t") out += "\\t";
+    else if (code < 0x20 || code === 0x7f) out += `\\x${code.toString(16).padStart(2, "0")}`;
+    else out += char;
+  }
+  return `${out}"`;
+}
+/** 保護バケットのARNをLeanのモデルに書く形にします（小文字、末尾の`/`は1つ除く）。評価器の`bucketAccessStatements`と同じです。 */
+const normalizeBucket = (arn: string) => lower(arn.replace(/\/$/, ""));
+/**
+ * アクションのパターンが、Leanの起動アクションの表を全件走査するかどうかです（`Eval.lean`の`entriesFor`）。
+ * `*`だけは、表全体をそのまま返すので走査しません。サービス名の部分（最初の`:`の前）が、ワイルドカードを含む、または
+ * `:`がないパターンは、全件を照合します。カーネルでは遅いので（`*`で13分以上）、その生成モジュールだけ`native_decide`にします。
+ * Does the action pattern make Lean scan the whole launch table? `*` alone returns the table as it is. A pattern whose
+ * service part (before the first `:`) holds a wildcard, or that has no `:`, is matched against every entry, which is slow
+ * under the kernel, so that module alone uses `native_decide`.
+ */
+function scansWholeLaunchTable(pattern: string): boolean {
+  if (pattern === "*") return false;
+  const colon = pattern.indexOf(":");
+  const wild = pattern.search(/[*?]/);
+  return colon < 0 || (wild >= 0 && wild < colon);
+}
+/** Leanのモデルに書く保護バケットのARNです（正規化して、重複を除く）。 The protected bucket ARNs of the Lean model, normalized and unique. */
+const leanBuckets = (config: ProofGateConfig): string[] => [
+  ...new Set(config.protectedBucketArns.map(normalizeBucket)),
+];
+/**
+ * TypeScript評価器が見つけた`iam:PassRole`の経路を、Leanの`findings`と同じ形（主体、対象、正規化したバケットARN）と
+ * 同じ順序（主体、対象、バケットの順）で返します。プラグインは、Leanが出力した一覧とこの一覧を比べます。
+ * The PassRole paths that the TypeScript evaluator finds, in the form (principal, target, normalized bucket ARN) and the order
+ * of Lean's `findings`. The plugin compares Lean's printed list with this one.
+ */
+export function leanExpectedFindings(
+  model: StackModel,
+  config: ProofGateConfig,
+): (readonly [string, string, string])[] {
+  const roleIndex = new Map(model.roles.map((role, index) => [role.logicalId, index]));
+  const bucketIndex = new Map(leanBuckets(config).map((bucket, index) => [bucket, index]));
+  return [
+    ...new Map(
+      passRoleViolations(model, config).map((violation) => {
+        const triple = [
+          violation.principalLogicalId,
+          violation.targetRoleLogicalId,
+          normalizeBucket(violation.protectedBucketArn),
+        ] as const;
+        return [JSON.stringify(triple), triple] as const;
+      }),
+    ).values(),
+  ].sort(
+    (a, b) =>
+      (roleIndex.get(a[0]) ?? 0) - (roleIndex.get(b[0]) ?? 0) ||
+      (roleIndex.get(a[1]) ?? 0) - (roleIndex.get(b[1]) ?? 0) ||
+      (bucketIndex.get(a[2]) ?? 0) - (bucketIndex.get(b[2]) ?? 0),
+  );
+}
+const leanPattern = (pattern: string) => `compile ${leanString(lower(pattern))}`;
+function leanStatement(statement: StatementModel): string {
+  return `⟨.${statement.effect === "Allow" ? "allow" : "deny"}, [${statement.actions.map(leanPattern).join(", ")}], [${statement.resources.map(leanPattern).join(", ")}]⟩`;
+}
+/**
+ * ロールをLeanの値にします。`reachResources`は、保護バケットへの到達の判定に読むResourceの変換です。保護バケットのARNに
+ * ワイルドカードがあるとき、評価器は`_generated_<ID>`を`*`として読みます（到達の判定だけ）。変わるStatementがなければ、
+ * 全用途で同じ`Role.plain`です。変わるなら、到達用のStatementの列（`reach`）を別に持ちます。
+ * The role as a Lean value. `reachResources` is the transformation of Resources read for access to a protected bucket (the
+ * evaluator reads `_generated_<ID>` as `*` there when a protected ARN has a wildcard). If no statement changes, the role is
+ * `Role.plain`; otherwise it carries a separate statement list `reach`.
+ */
+function leanRole(role: RoleModel, reachResources: (resource: string) => string): string {
+  const name = role.roleName === undefined ? "none" : `some ${leanString(lower(role.roleName))}`;
+  const id = leanString(role.logicalId);
+  const idLower = leanString(lower(role.logicalId));
+  const trusts = `[${role.trustServices.map((service) => leanString(normalizeService(service))).join(", ")}]`;
+  const statements = role.statements.map(leanStatement);
+  const reach = role.statements.map((statement) =>
+    leanStatement({ ...statement, resources: statement.resources.map(reachResources) }),
+  );
+  const list = (items: readonly string[]) => `[${items.join(",\n     ")}]`;
+  return reach.every((text, index) => text === statements[index])
+    ? `  Role.plain ${id} ${idLower} (${name}) ${trusts}\n    ${list(statements)}`
+    : `  ⟨${id}, ${idLower}, ${name}, ${trusts},\n    ${list(statements)},\n    ${list(reach)}⟩`;
+}
+/**
+ * モデルをLeanの値として書き、`iam:PassRole`の経路の指摘をLeanに計算させ、TypeScriptの一覧と等しいことを定理にします
+ * （spec proofgate-lean-evaluator, design 5.5）。安全なら、規則`EscalatesTo`がどのロールにも成り立たない定理にします。
+ * 危険なら、一覧が等しい定理と、規則が成り立つ定理にします。`iam:PassRole`の要らない経路とIAMを書き換える経路は、
+ * 従来どおりBooleanの行を書きます。
+ * `#eval`のマーカー（`PROOFGATE_SAFE`、`PROOFGATE_UNSAFE`、`PROOFGATE_METHOD`、`PROOFGATE_FINDING`）は、プラグインが
+ * 「定理が偽」と「Lean自体の実行失敗」を区別し、診断に両方の一覧を載せるために使います。判定の根拠は定理です。
+ * Writes the model as a Lean value, has Lean compute the PassRole findings, and states them equal to the TypeScript list.
+ * Safe: the rule `EscalatesTo` holds for no role. Unsafe: the lists are equal, and the rule holds for the first finding.
+ * The paths without `iam:PassRole` and the IAM-writing paths keep their Boolean rows. The `#eval` markers let the plugin
+ * tell a false theorem from a failure to run and print both lists; the theorems are the evidence.
  */
 export function generateLean(model: StackModel, config: ProofGateConfig): string {
-  const paths = candidatePaths(model, config).map(
-    ({
-      principal,
-      target,
-      bucketArn,
-      service,
-      passRole,
-      launch,
-      targetTrustsService,
-      bucketAccess,
-    }) =>
-      `{ principal := ${leanString(principal.logicalId)}, target := ${leanString(target.logicalId)}, protectedResource := ${leanString(bucketArn)}, service := ${leanString(service)}, canPassRole := ${passRole.length > 0}, canLaunch := ${launch.length > 0}, targetTrustsService := ${targetTrustsService}, targetCanAccess := ${bucketAccess.length > 0} }`,
+  // 保護バケットのARNにワイルドカードがあると、評価器はResourceの`_generated_<ID>`を`*`として読みます（到達の判定だけ）。
+  // すべての保護バケットがそうなら、到達用のStatementの列（`reach`）に反映します。混ざっていて、変わるResourceがあるときは、
+  // Leanのモデルに1つの`reach`では書けないため、例外にします（プラグインがPG-IAM-003にします）。
+  // With a wildcard in a protected bucket ARN the evaluator reads `_generated_<ID>` in a Resource as `*`, for bucket access
+  // only. If every protected ARN has one, the statement list `reach` carries it. A mix, with a Resource that would change,
+  // cannot be written with one `reach`, so it is an error (the plugin reports PG-IAM-003).
+  const wildcards = config.protectedBucketArns.map((arn) => /[*?]/.test(arn));
+  const readGeneratedAsStar = wildcards.length > 0 && wildcards.every(Boolean);
+  const generatedName = new RegExp(GENERATED_NAME.source);
+  if (
+    wildcards.some(Boolean) &&
+    !readGeneratedAsStar &&
+    model.roles.some((role) =>
+      role.statements.some((statement) => statement.resources.some((r) => generatedName.test(r))),
+    )
+  ) {
+    throw new Error(
+      "Protected bucket ARNs with and without a wildcard are mixed and a Resource refers to an unnamed resource (_generated_...): this combination cannot be written as a Lean model",
+    );
+  }
+  const reachResources = (resource: string) =>
+    readGeneratedAsStar ? resource.replace(GENERATED_NAME, "*") : resource;
+  const buckets = leanBuckets(config);
+  const expected = leanExpectedFindings(model, config);
+  const leanModel = `⟨[\n${model.roles.map((role) => leanRole(role, reachResources)).join(",\n")}\n  ], [${buckets.map(leanString).join(", ")}], [${(config.allowedPassRoleTargets ?? []).map(leanString).join(", ")}]⟩`;
+  const expectedList = `[${expected.map((triple) => `(${triple.map(leanString).join(", ")})`).join(", ")}]`;
+  const native = model.roles.some((role) =>
+    role.statements.some(
+      (statement) => statement.effect === "Allow" && statement.actions.some(scansWholeLaunchTable),
+    ),
   );
-  const implicit = implicitCandidates(model, config).map(
+  const method = native ? "native_decide" : "kernel";
+  const tactic = native ? "native_decide" : "decide +kernel";
+  const implicit = implicitCandidates(model, config);
+  const policyWrite = policyWriteCandidates(model, config);
+  const implicitRows = implicit.map(
     ({ principal, resource, target, bucketArn, change, bucketAccess }) =>
       `{ principal := ${leanString(principal.logicalId)}, resource := ${leanString(resource.logicalId)}, target := ${leanString(target.logicalId)}, protectedResource := ${leanString(bucketArn)}, canChange := ${change.length > 0}, runsAsTarget := true, targetCanAccess := ${bucketAccess.length > 0} }`,
   );
-  const policyWrite = policyWriteCandidates(model, config).map(
+  const policyRows = policyWrite.map(
     ({ kind, principal, target, bucketArn, canWrite, reachesAfterWrite, notExempt }) =>
       `{ principal := ${leanString(principal.logicalId)}, target := ${leanString(target.logicalId)}, protectedResource := ${leanString(bucketArn)}, shape := ${leanString(kind)}, canWrite := ${canWrite}, reachesAfterWrite := ${reachesAfterWrite}, notExempt := ${notExempt} }`,
   );
-  return `import ProofGate.Security\n\ndef generatedPaths : List ProofGate.EscalationPath := [${paths.join(",\n  ")}]\n\ndef generatedImplicit : List ProofGate.ImplicitPath := [${implicit.join(",\n  ")}]\n\ndef generatedPolicyWrite : List ProofGate.PolicyWritePath := [${policyWrite.join(",\n  ")}]\n\n#eval if ProofGate.safe generatedPaths && ProofGate.safeImplicit generatedImplicit && ProofGate.safePolicyWrite generatedPolicyWrite then "PROOFGATE_SAFE" else "PROOFGATE_UNSAFE"\n\ntheorem generatedStackIsSafe : ProofGate.safe generatedPaths = true := by\n  native_decide\n\ntheorem generatedImplicitIsSafe : ProofGate.safeImplicit generatedImplicit = true := by\n  native_decide\n\ntheorem generatedPolicyWriteIsSafe : ProofGate.safePolicyWrite generatedPolicyWrite = true := by\n  native_decide\n`;
+  // この2つの形は、行の3つのBooleanの論理積です（Security.leanの定義と同じ）。定理は、その積の結果を述べます。
+  const implicitSafe = !implicit.some((c) => c.change.length > 0 && c.bucketAccess.length > 0);
+  const policySafe = !policyWrite.some((c) => c.canWrite && c.reachesAfterWrite && c.notExempt);
+  const first = expected[0];
+  const rule =
+    first === undefined
+      ? "theorem generatedStackIsSafe : ∀ P ∈ generatedModel.roles, ∀ T, ∀ b ∈ generatedModel.buckets,\n    ¬ EscalatesTo generatedModel P T b :=\n  (safe_iff generatedModel).mp generatedFindings"
+      : `theorem generatedStackIsUnsafe : ∃ P ∈ generatedModel.roles, ∃ T ∈ generatedModel.roles, ∃ b ∈ generatedModel.buckets,\n    EscalatesTo generatedModel P T b := by\n  obtain ⟨P, hP, T, hT, b, hb, _, h⟩ := (findings_iff generatedModel (${first.map(leanString).join(", ")})).mp\n    (by rw [generatedFindings]; simp [generatedExpected])\n  exact ⟨P, hP, T, hT, b, hb, h⟩`;
+  return [
+    "import ProofGate.Security",
+    "import ProofGate.Eval",
+    "",
+    "open ProofGate.Spec ProofGate.Glob ProofGate.Eval",
+    "",
+    `def generatedModel : Model := ${leanModel}`,
+    "",
+    `def generatedExpected : List (String × String × String) := ${expectedList}`,
+    "",
+    `def generatedImplicit : List ProofGate.ImplicitPath := [${implicitRows.join(",\n  ")}]`,
+    "",
+    `def generatedPolicyWrite : List ProofGate.PolicyWritePath := [${policyRows.join(",\n  ")}]`,
+    "",
+    `theorem generatedModelWellFormed : WellFormed generatedModel := by\n  decide +kernel`,
+    "",
+    `theorem generatedFindings : findings generatedModel = generatedExpected := by\n  ${tactic}`,
+    "",
+    rule,
+    "",
+    `theorem generatedImplicitVerdict : ProofGate.safeImplicit generatedImplicit = ${implicitSafe} := by\n  decide +kernel`,
+    "",
+    `theorem generatedPolicyWriteVerdict : ProofGate.safePolicyWrite generatedPolicyWrite = ${policySafe} := by\n  decide +kernel`,
+    "",
+    `#eval IO.println "PROOFGATE_METHOD ${method}"`,
+    `#eval (findings generatedModel).forM fun (p, t, b) => IO.println s!"PROOFGATE_FINDING\\t{p}\\t{t}\\t{b}"`,
+    `#eval if (findings generatedModel).isEmpty && ProofGate.safeImplicit generatedImplicit && ProofGate.safePolicyWrite generatedPolicyWrite then "PROOFGATE_SAFE" else "PROOFGATE_UNSAFE"`,
+    "",
+  ].join("\n");
 }

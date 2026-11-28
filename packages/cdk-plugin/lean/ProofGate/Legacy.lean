@@ -24,8 +24,8 @@ open ProofGate.Glob ProofGate.Spec ProofGate.Eval
 def oldReaches (rp : List Tok) (b : String) : Bool := globMatch rp (b.toList ++ "/*".toList)
 
 def reportsReader : Role :=
-  ⟨"Data", "data", some "data-role", ["lambda.amazonaws.com"],
-    [⟨.allow, [compile "s3:getobject"], [compile "arn:aws:s3:::bkt/reports/*"]⟩]⟩
+  .plain "Data" "data" (some "data-role") ["lambda.amazonaws.com"]
+    [⟨.allow, [compile "s3:getobject"], [compile "arn:aws:s3:::bkt/reports/*"]⟩]
 
 theorem legacy_s3_unsound :
     oldReaches (compile "arn:aws:s3:::bkt/reports/*") "arn:aws:s3:::bkt" = false ∧
@@ -54,13 +54,13 @@ def oldPassResource (pat : String) (t : Role) : Bool :=
           globMatch (compile pat) (scope ++ opaqueName t)
 
 def dataRole : Role :=
-  ⟨"Data", "data", some "data-role", ["lambda.amazonaws.com"],
-    [⟨.allow, [compile "s3:getobject"], [compile "arn:aws:s3:::bkt/*"]⟩]⟩
+  .plain "Data" "data" (some "data-role") ["lambda.amazonaws.com"]
+    [⟨.allow, [compile "s3:getobject"], [compile "arn:aws:s3:::bkt/*"]⟩]
 
 def deployer : Role :=
-  ⟨"Dev", "dev", some "dev-role", ["ec2.amazonaws.com"],
+  .plain "Dev" "dev" (some "dev-role") ["ec2.amazonaws.com"]
     [⟨.allow, [compile "iam:passrole"], [compile "arn:aws:iam::123456789012:*"]⟩,
-     ⟨.allow, [compile "lambda:createfunction"], [compile "*"]⟩]⟩
+     ⟨.allow, [compile "lambda:createfunction"], [compile "*"]⟩]
 
 theorem legacy_passrole_unsound :
     oldPassResource "arn:aws:iam::123456789012:*" dataRole = false ∧
