@@ -35,6 +35,9 @@ Japanese version: [trial-invitation.ja.md](trial-invitation.ja.md). The user (th
 > Thank you,
 > ...
 
+## 1b. Short version (for a chat or a direct message; send the full text of section 1 after the person agrees)
+
+> Hi ___, I am looking for people to try "ProofGate", a tool for AWS CDK, on a screen share (60 to 90 minutes). Some experience of writing CDK is enough. No AWS account is needed; it runs in GitHub Codespaces in the browser (a free GitHub account is required). The tool and its guide are being tested, not you. Could you do 11/30 (Mon) or 12/1 (Tue)? Tell me the times that suit you, and I will send the details.
 ## 2. What the participant gets at the start of the session
 
 Not before the start (the setup time is measured from the moment the guide is opened).
@@ -78,5 +81,5 @@ The Part 2 task (`trial-part2.md`) is given after Part 1 is finished.
 ## 6. Afterwards
 
 - Send the sheets (text or photo) to Kiro. Kiro copies them into `trial-results.md` without rewording (a sheet in Japanese is kept as written, with an English translation marked as a translation) and maps each confusion to C1 to C4 or to a new candidate.
-- A product change would be released as 1.3.2, by 12/2. So the first result should arrive by 12/1 to leave time to decide.
+- A product change would be released as 1.3.3 (1.3.2 is already published), by 12/2. So the first result should arrive by 12/1 to leave time to decide.
 - Thank the participants, and tell them after the submission that their results were used.
