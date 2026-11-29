@@ -9,6 +9,8 @@
 | `core`       | TypeScript reference evaluator (`evaluate`, `unknownTrustFindings`, `unknownRoleFindings`; the hand-written tables `launch-supplements.ts`, `implicit-actions.ts`, and `policy-write-actions.ts`), Lean module generator (`generateLean`), and the tables generated from the AWS Service Reference (`aws-tables.generated.ts`, by `scripts/sync-service-reference.mjs`) |
 | `cdk-plugin` | `ProofGateValidator` for the CDK plugin API. Runs Lean, compares results, maps them to CDK violations |
 
+`packages/site` is not a published package: it is the landing page and quick start (Docusaurus, built with `npm ci` and `npm run build:site`, deployed to GitHub Pages by `.github/workflows/pages.yml`). It is private, excluded from the pnpm workspace (`!packages/site` in `pnpm-workspace.yaml`) and from Biome, so that its dependency tree stays out of the lockfile and the quality gate. Its script is named `build:site`, not `build`, so that `pnpm -r build` does not run it.
+
 Dependencies: `cdk-plugin` depends on `core`, `extractor`, and `model`. `core` and `extractor` depend on `model`. `model` has no dependencies.
 
 ## Lean project (`packages/cdk-plugin/lean/`)

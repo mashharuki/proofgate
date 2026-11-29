@@ -1,0 +1,65 @@
+name: Pages
+# 紹介サイト（packages/site）をGitHub Pagesへ公開します。mainへのpushとmanual実行だけが公開し、プルリクエストはビルドの確認だけです。
+# Publishes the landing page (packages/site) to GitHub Pages. Only a push to main or a manual run deploys; a pull request only builds.
+# 事前に、リポジトリの Settings > Pages > Source を「GitHub Actions」にします。
+# Before the first run: Settings > Pages > Source must be "GitHub Actions".
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/site/**"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "packages/site/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: packages/site/package-lock.json
+      - name: Install
+        working-directory: packages/site
+        run: npm ci
+      - name: Build
+        working-directory: packages/site
+        run: npm run build:site
+      - name: Upload the site
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: packages/site/build
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

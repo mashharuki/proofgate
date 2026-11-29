@@ -12,6 +12,7 @@
       "!!**/.kiro",
       "!!**/comparison/cdk-nag/results",
       "!!**/slides",
+      "!!**/packages/site",
       "!!**/.claude"
     ]
   },

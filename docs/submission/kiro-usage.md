@@ -1,6 +1,6 @@
 # How Kiro was used to build ProofGate
 
-Every claim below links a file or a commit in this repository. The source is the Kiro usage log, [`.kiro/steering/kiroween.md`](../../.kiro/steering/kiroween.md): one row per real session, failures included, 108 rows from 2026-11-18 to 2026-11-23 at the time of writing.
+Every claim below links a file or a commit in this repository. The source is the Kiro usage log, [`.kiro/steering/kiroween.md`](../../.kiro/steering/kiroween.md): one row per real session, failures included, more than 140 rows from 2026-11-18 to 2026-11-29 at the time of writing.
 
 ## Kiro app
 

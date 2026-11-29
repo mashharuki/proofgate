@@ -1,0 +1,23 @@
+{
+  "name": "@proofgate-cdk/site",
+  "version": "1.3.2",
+  "private": true,
+  "description": "Landing page and quick start for ProofGate (GitHub Pages). Not published to npm; not part of the pnpm workspace.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "start": "docusaurus start",
+    "build:site": "docusaurus build",
+    "serve": "docusaurus serve"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@mdx-js/react": "3.1.1",
+    "prism-react-renderer": "2.4.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}

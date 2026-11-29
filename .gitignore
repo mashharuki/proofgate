@@ -10,3 +10,5 @@ cdk.out/
 
 **/.DS_Store
 slides/assets/
+packages/site/build/
+packages/site/.docusaurus/
