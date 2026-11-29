@@ -141,7 +141,7 @@ Pre-existing work and third-party material:
 
 ## Notes for the submitter
 
-- **The prototype sentence.** At Checkpoint 6 (2026-11-23) you asked to drop the statement about the prototype from the write-ups. I kept one sentence of it here, because this field asks to disclose pre-existing work, and the commit history shows the commits of 2026-11-16 and 17. If you remove it, a judge who reads the history may find the gap on their own. The decision is yours.
+- **The prototype sentence (decided on 2026-11-29: keep it).** At Checkpoint 6 (2026-11-23) you asked to drop the statement about the prototype from the write-ups. I kept one sentence of it here, because this field asks to disclose pre-existing work, and the commit history shows the commits of 2026-11-16 and 17. If you remove it, a judge who reads the history may find the gap on their own. The decision is yours.
 - **The Pages site.** The link works only after the pull request of the site is merged and Settings > Pages > Source is set to GitHub Actions. If you do not want to use it, replace the demo URL with the Codespace instructions.
 - **The video.** Upload it to YouTube as public (R11) and add the link in the video field.
 - **A phone.** I did not check the site on a phone.
