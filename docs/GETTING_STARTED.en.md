@@ -27,6 +27,11 @@ This page lets you see it on one stack: the stack synthesizes normally, ProofGat
    ```
 
    or follow section 4 by hand in the repository (it uses the same code from the workspace).
+4. Check the version. The second step of the demo prints `ProofGate version in the CDK report: 1.3.1`. If it prints another version, your codespace is older than `main`: the setup script ran once, when the codespace was created, and a codespace that you reopen later keeps that copy. Create a new codespace, or update the old one:
+
+   ```bash
+   git pull && bash .devcontainer/post-create.sh
+   ```
 
 Cost: GitHub Free personal accounts include 120 core-hours of Codespaces compute and 15 GB-month of storage per month; this codespace uses the 2-core machine (2 core-hours per hour). Usage counts against the account that creates the codespace, and without a payment method GitHub blocks use when the quota runs out instead of charging (GitHub Docs, "GitHub Codespaces billing", read 2026-11-23). Delete the codespace when you are done.
 
