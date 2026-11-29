@@ -4,7 +4,7 @@
 
 **English:** start with [Getting started with ProofGate](docs/GETTING_STARTED.en.md): one CDK stack that synthesizes, is rejected by ProofGate, is fixed, and passes, in about 10 minutes and without an AWS account.
 
-**Site / サイト:** https://mashharuki.github.io/proofgate/ (overview and quick start / 概要とクイックスタート、英語)
+**Site / サイト:** https://mashharuki.github.io/proofgate/ (overview and quick start / 概要とクイックスタート、英語)　**Video / 動画:** https://youtu.be/4JCRq6Zv5I0 (2:33)
 
 ## 概要
 
