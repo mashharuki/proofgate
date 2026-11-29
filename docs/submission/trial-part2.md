@@ -1,5 +1,7 @@
 # Trial Part 2: write the stack yourself
 
+Japanese version: [trial-part2.ja.md](trial-part2.ja.md).
+
 Spec `proofgate-kiroween-submission`, R6, Part 2. It follows Part 1 of `trial-protocol.md` in the same session. Part 1 asks the participant to fix a stack that is given. Part 2 asks the participant to **write** a stack, with ProofGate on, the way they would write it for work. It shows what a CDK user writes first, what ProofGate says about it, and what they do next. The user (the author of ProofGate) runs the trials. Kiro wrote this page and records only results that the user sends.
 
 ## What the participant gets

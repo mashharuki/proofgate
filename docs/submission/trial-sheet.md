@@ -1,5 +1,7 @@
 # Trial sheet
 
+Japanese version: [trial-sheet.ja.md](trial-sheet.ja.md). A sheet written in Japanese is kept as written, and Kiro adds an English translation marked as a translation.
+
 Fill one sheet per participant. Write what the participant said and did, in their words where possible. Do not interpret.
 
 | Field                                                               | Value                                                    |

@@ -1,5 +1,7 @@
 # Getting started with ProofGate (English)
 
+Japanese version: [GETTING_STARTED.md](GETTING_STARTED.md). The commands and the terminal output are the same in both.
+
 ProofGate is a check that runs inside `cdk synth`. It reads the CloudFormation that AWS CDK produces and stops the synthesis when a principal can reach a protected S3 bucket through another role, for example by passing a role to a new Lambda function. A finite model of the IAM facts is checked with Lean 4 before the stack is accepted.
 
 This page lets you see it on one stack: the stack synthesizes normally, ProofGate rejects it, you remove one permission, and ProofGate accepts the same stack.
@@ -17,7 +19,7 @@ This page lets you see it on one stack: the stack synthesizes normally, ProofGat
 ## 0. In a GitHub Codespace
 
 1. Sign in to GitHub, open https://github.com/mashharuki/proofgate, choose **Code**, then **Codespaces**, then **Create codespace on main**.
-2. Wait for the setup to finish (the setup script took about 3.5 minutes in our measurement, after GitHub had created the container). It installs Node.js, pnpm, and elan, builds the repository and the Lean project, and prepares `~/proofgate-npm-demo`, a copy of the demo stack that uses 1.2.1 from npm. It prints `Ready.` and the time of each phase (also in `/tmp/proofgate-setup-times.txt`).
+2. Wait for the setup to finish (the setup script took about 3.5 minutes in our measurement, after GitHub had created the container). It installs Node.js, pnpm, and elan, builds the repository and the Lean project, and prepares `~/proofgate-npm-demo`, a copy of the demo stack that uses the version of this repository (1.3.1) from npm. It prints `Ready.` and the time of each phase (also in `/tmp/proofgate-setup-times.txt`).
 3. In the terminal, run the four steps on the published version:
 
    ```bash
@@ -93,6 +95,7 @@ ERROR DeveloperRole58EC5A58 can pass role ProtectedDataRoleCDFF69BA to lambda.am
    Acknowledge with 'ProofGate::PG-IAM-004'
 Synthesis finished with errors
 ```
+(A line `ProofGate: Lean certificate for ... checked by the Lean kernel (decide +kernel)` can also appear on standard error. It says how the Lean certificate was checked.)
 
 How to read it:
 
@@ -187,6 +190,7 @@ So Lean proves a property of the model it is given. It does not prove anything a
 ## 8. Time
 
 Measured on 2026-11-23 on the author's macOS machine (Apple silicon), in a fresh clone, but with the pnpm store and the Lean toolchain already downloaded: `pnpm install` 2 s, `pnpm build` 4 s, `pnpm lean:build` 2 s, each synth about 2 s, `pnpm demo:fix` 7 s. A first run without any cache, on a fresh GitHub Actions runner (`ubuntu-latest`, job "Demo with the published npm version", 2026-11-23): Node.js and pnpm set-up 15 s, elan under 1 s, `npm install` of 1.2.0 and the build of the copy 9 s, and the four steps 20 s, which includes the download of the Lean toolchain and the first build of the bundled Lean project; 46 s in total. In a new GitHub Codespace (2-core machine, 2026-11-23), the setup script of the dev container took 3 min 21 s: elan 1 s, `pnpm install` 19 s, `pnpm build` 39 s, `pnpm lean:build` 123 s (most of it the download of the Lean toolchain), and the npm copy of the demo 18 s. Add the time GitHub needs to create the container before that script starts; it was not measured. Then `node scripts/demo-fix.mjs --app-dir ~/proofgate-npm-demo` ran the four steps with the expected results.
+(Since 1.3.0 the first build of the Lean project takes about 10 s, and the gated synth of the demo `vulnerable-app` about 5 s.)
 
 ## 9. Try it on a stack you write
 
