@@ -64,7 +64,17 @@ The new 35 to 40 s line says "from a model of the template" on purpose: the mode
 
 ## Waiting time
 
-The gated synth of `vulnerable-app` takes about 5 s in 1.3.x (2.3 s in 1.2.0; measured on the author's machine, 2026-11-29). In the video this is a pause after the command. Options, in my order of preference:
+Measured on 2026-11-29 with the published 1.3.2 packages, in a directory outside the repository, on the author's MacBook (10 cores) with a load average of 2 to 6 (the editors were open, nothing else heavy), 6 runs each, `cdk synth --quiet`:
+
+| Stack                                                  | Plain synth  | Gated synth (`PROOFGATE=1`)                                   | Exit |
+| ------------------------------------------------------ | ------------ | ------------------------------------------------------------- | ---- |
+| `vulnerable-app` (rejected, `PG-IAM-004`)              | 1.5 to 1.9 s | 5.0 to 5.2 s (one run 7.3 s, the first after the build)       | 1    |
+| `vulnerable-app` after the fix                         | 1.4 to 1.8 s | 2.0 to 2.6 s                                                  | 0    |
+| `scale-stacks` baseline, 3 stacks, as written (3 runs) | 2.8 s        | 21.6 to 25.9 s; three kernel certificates, no `native_decide` | 0    |
+
+The same app took 76 s, with one certificate falling back to `native_decide`, when other processes loaded the machine (load average 10 to 30). The time limit of the kernel check (60 s) is wall-clock time, so a loaded machine can hit it; the result is the same verdict with a different method line. The values of 1.2.0 (2.3 s for the gated rejected stack) come from the earlier measurement and were not repeated.
+
+In the video, the gated command of the rejected stack is a pause of about 5 s after the command. Options, in my order of preference:
 
 1. Keep the pause and add the subtitle "Lean checks the model during synthesis." It shows the cost and what pays for it.
 2. Cut the pause in editing. Allowed, because the video is not a timing claim; do not write a time on screen if you cut.
