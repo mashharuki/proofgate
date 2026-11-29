@@ -1,6 +1,6 @@
 # Tasks: proofgate-kiroween-submission
 
-Status: APPROVED by the user on 2026-11-23 (PR #38 merged). Steps 1 to 6 are done (1.2.0 published 2026-11-23); Checkpoints 1 to 5 passed; Step 6 waits for Checkpoint 6. Requirements: [requirements.md](./requirements.md) (revision 3). Design: [design.md](./design.md) (approved, Option A).
+Status: APPROVED by the user on 2026-11-23 (PR #38 merged). Steps 1 to 6 are done (1.2.0 published 2026-11-23); Checkpoints 1 to 5 passed; Step 6 waits for Checkpoint 6. Requirements: [requirements.md](./requirements.md) (revision 5: the submission version is 1.3.0, published 2026-11-28). Design: [design.md](./design.md) (approved, Option A).
 Deadline: Dec 5, 2026, 07:00 JST (Dec 4, 2:00 PM PT). Planned submission: Dec 4 JST. Brushup code freeze: 2026-11-29.
 Branches: one per step, from `main`: `submission/step-1-demo`, `submission/step-2-guide`, and so on. Committing is allowed. Push and merge need the user's approval; each step is merged on its own.
 Rules for every task: no rule, matcher, or verdict changes; no dependency or toolchain change of the packages; Kiro does not publish, tag, or bump a version outside Step 3; no existing test or assertion is deleted, skipped, or weakened (a change that the work forces is listed at the checkpoint); English only under `docs/submission/`, `.devcontainer/`, and `.kiro`; no credentials anywhere; nothing is written as a trial or viewer result unless the user reported it. After each task run the quality gate; after each change under `tests/` run the temporary typecheck of `tests/`. Each session adds a row to the usage log.
@@ -13,7 +13,7 @@ Rules for every task: no rule, matcher, or verdict changes; no dependency or too
 | 4 After release: npm checks, dev container | 11-29 | user approves merge |
 | 5 Comparison with cdk-nag | 11-29 | user approves merge |
 | 6 Write-ups and description | 11-29 | user reviews the text |
-| 7 Trials and the R3 decision | 11-30 to 12-02 | user runs trials; decides on 1.2.1 |
+| 7 Trials and the R3 decision | 11-30 to 12-02 | user runs trials; decides on 1.3.1 |
 | 8 Video and submission | 12-02 to 12-04 | user records, uploads, submits |
 
 ## Step 1: Demo sequence (R2, R3 checklist)
@@ -76,7 +76,7 @@ Rules for every task: no rule, matcher, or verdict changes; no dependency or too
 - [ ] 13. The user runs the two trials and sends the sheets.
   - [ ] 13.1 Kiro records the results in `trial-results.md` exactly as received, with the version or commit used.
   - [ ] 13.2 Kiro maps each observed confusion to the candidates C1 to C4 (design 4), smallest first, and proposes changes with the observation each one answers.
-- [ ] 14. **Checkpoint 7.** The user decides: no product change (1.2.0 stays the submission version), or a product change released as 1.2.1 (then Steps 3 and 4.1 to 4.5 repeat for 1.2.1 by 12-02). Guide-only and example-only changes (C3, C4) need no release.
+- [ ] 14. **Checkpoint 7.** The user decides: no product change (1.3.0 stays the submission version), or a product change released as 1.3.1 (then Steps 3 and 4.1 to 4.5 repeat for 1.3.1 by 12-02). Before revision 5 this text named 1.2.0 and 1.2.1. Guide-only and example-only changes (C3, C4) need no release.
 
 ## Step 8: Video and submission (R11, R12)
 - [ ] 15. Create branch `submission/step-8-video`.

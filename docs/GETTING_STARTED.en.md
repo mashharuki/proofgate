@@ -4,7 +4,7 @@ ProofGate is a check that runs inside `cdk synth`. It reads the CloudFormation t
 
 This page lets you see it on one stack: the stack synthesizes normally, ProofGate rejects it, you remove one permission, and ProofGate accepts the same stack.
 
-**Version.** `@proofgate-cdk/cdk-plugin` 1.2.1 from npm (published 2026-11-28). The repository's `main` has the same code, and the CDK report shows `pluginVersion: "1.2.1"`. 1.2.1 fixes a missed path in 1.2.0: an `iam:PassRole` Resource without the literal `:role/`, such as `arn:aws:iam::123456789012:*`, was never counted (see the CHANGELOG).
+**Version.** `@proofgate-cdk/cdk-plugin` 1.3.0 from npm (published 2026-11-28). The repository's `main` has the same code, and the CDK report shows `pluginVersion: "1.3.0"`. 1.3.0 lets Lean compute the findings of the `iam:PassRole` shape (section 7); verdicts are the same as in 1.2.1, which fixed a missed path in 1.2.0: an `iam:PassRole` Resource without the literal `:role/`, such as `arn:aws:iam::123456789012:*`, was never counted (see the CHANGELOG).
 
 **Three ways to try it.**
 
@@ -147,7 +147,7 @@ It runs steps 1 to 4 on the same stack, applies `fix.patch` to a copy in a tempo
 ### The same four steps with the npm package on your machine
 
 ```bash
-node scripts/prepare-npm-demo.mjs /tmp/proofgate-npm-demo 1.2.1
+node scripts/prepare-npm-demo.mjs /tmp/proofgate-npm-demo 1.3.0
 cd /tmp/proofgate-npm-demo && npm install && npx tsc -p tsconfig.json && cd -
 node scripts/demo-fix.mjs --app-dir /tmp/proofgate-npm-demo
 ```

@@ -122,7 +122,7 @@ Pinned versions: `cdk-nag` 3.1.0 (npm `latest` on 2026-11-23; its peer range acc
 - Tools and modes: (1) plain `cdk synth`; (2) `cdk synth` with `cdk-nag` `AwsSolutionsChecks`; (3) ProofGate (the R2 steps 2 and 4).
 - Record: `docs/submission/comparison.md`. It holds the plan, written and committed before the run (the R7.1 items), then the raw outputs (stored unchanged under `comparison/cdk-nag/results/`), then the table. The table's question is "what can the reviewer decide about this change from this output", answered per tool and per input. If `cdk-nag` also reports a problem with the before-fix stack (for example a wildcard Resource), that row stays.
 
-## 7. R4: release 1.2.0
+## 7. R4: release 1.2.0 (historical: the submission version is 1.3.0 since requirements revision 5, 2026-11-28; the options below were decided for 1.2.0)
 
 ### 7.1 Timeline problem
 

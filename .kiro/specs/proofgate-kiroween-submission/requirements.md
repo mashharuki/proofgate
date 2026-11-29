@@ -1,6 +1,6 @@
 # Requirements: proofgate-kiroween-submission
 
-Status: APPROVED by the user on 2026-11-23 (revision 2, with the decisions recorded below). Revision 3 (2026-11-23): R4 follows Option A of the approved design (section 7.1). Revision 4 (2026-11-23): R9.1 and R9.2 changed by the user's decision (see R9).
+Status: APPROVED by the user on 2026-11-23 (revision 2, with the decisions recorded below). Revision 3 (2026-11-23): R4 follows Option A of the approved design (section 7.1). Revision 4 (2026-11-23): R9.1 and R9.2 changed by the user's decision (see R9). Revision 5 (2026-11-28): R4 names 1.3.0 as the submission version, by the user's instruction after 1.3.0 was published (spec `proofgate-lean-evaluator`, Step 4); 1.2.0 and 1.2.1 were earlier releases of the same line.
 
 ## Why a separate spec
 
@@ -83,15 +83,16 @@ The user story: as a reviewer, I want to read from the rejection which principal
 ### R4. One submission version for the guide, the video, and the test build
 
 - Current evidence: npm `latest` is 1.1.2. `main` has unreleased features (CHANGELOG "Unreleased"). The demo verdict is the same on both, but the violation text differs: 1.1.2 prints `... can pass Lambda-assumable role ... and control Lambda code or configuration ...`, while `main` prints `... can pass role ... to lambda.amazonaws.com and launch it (lambda:CreateFunction) ...`. The plugin reports `pluginVersion: "1.1.2"` on `main` too (`packages/cdk-plugin/src/index.ts`, `version = "1.1.2"`), so a report from `main` looks like 1.1.2. The release of 1.2.0 waits at brushup Checkpoint 6 and self-escalation Checkpoint 3.
-- Decision (2026-11-23): the submission version is **1.2.0 on npm**. This is the user's instruction for brushup Checkpoint 6 and self-escalation Checkpoint 3 as far as the version number goes; the timing is set below.
+- Decision (2026-11-28, revision 5): the submission version is **1.3.0 on npm** (published by the user on 2026-11-28, all four packages, `latest`). It replaces the decision of 2026-11-23 below, which named 1.2.0. 1.3.0 contains the 1.2.1 fix (F1) and lets Lean compute the `PG-IAM-004` PassRole findings; verdicts are the same as in 1.2.1. Everywhere below, "1.2.0" in R4 means the submission version, which is now 1.3.0, and the rule for a later product change is the same with 1.3.1.
+- Decision (2026-11-23, replaced): the submission version is **1.2.0 on npm**. This is the user's instruction for brushup Checkpoint 6 and self-escalation Checkpoint 3 as far as the version number goes; the timing is set below.
 - Missing evidence: the release itself, and the materials made from it.
 - Acceptance criteria:
-  1. THE submission version SHALL be `@proofgate-cdk/*` 1.2.0 from npm (or 1.2.1 under R4.2; "1.2.0" below means the submission version), all four packages at the same version. The guide, the video, and the test build SHALL install it from npm, not from the workspace.
-  2. Revision 3 (Option A of the design, chosen by the user): 1.2.0 SHALL be released after the R2 code change and before the brushup code freeze (2026-11-29). If the trials (R6) lead to a product change of R3, it SHALL be released as 1.2.1, and 1.2.1 SHALL then be the submission version for every item of R4.5. The recorded output is always the published output. Kiro prepares the version bump, the CHANGELOG section, and the tarball check on a branch; the user approves the merge and publishes with `pnpm publish -r --access public`. Kiro SHALL NOT publish or push a tag. The planned order: code changes merged by the brushup code freeze (2026-11-29), then the release, then the recording (R11).
+  1. THE submission version SHALL be `@proofgate-cdk/*` 1.3.0 from npm (or 1.3.1 under R4.2; "1.3.0" in R4.4 to R4.6 means the submission version), all four packages at the same version. The guide, the video, and the test build SHALL install it from npm, not from the workspace.
+  2. Revision 3 (Option A of the design, chosen by the user): 1.2.0 SHALL be released after the R2 code change and before the brushup code freeze (2026-11-29). If the trials (R6) lead to a product change of R3, it SHALL be released as 1.3.1 (revision 5; 1.2.1 in the earlier text), and that version SHALL then be the submission version for every item of R4.5. The recorded output is always the published output. Kiro prepares the version bump, the CHANGELOG section, and the tarball check on a branch; the user approves the merge and publishes with `pnpm publish -r --access public`. Kiro SHALL NOT publish or push a tag. The planned order: code changes merged by the brushup code freeze (2026-11-29), then the release, then the recording (R11).
   3. Decision (2026-11-23): `0.0.0-stage` is not kept. It was published on 2026-11-20 at about 13:03 UTC for all four packages, so the 72-hour unpublish window of npm (https://docs.npmjs.com/policies/unpublish) ends on 2026-11-23 at about 13:03 UTC (22:03 JST). After that, unpublishing needs fewer than 300 downloads in the last week, and `@proofgate-cdk/cdk-plugin` had 602 (2026-11-15 to 11-21). The user SHALL run `npm unpublish @proofgate-cdk/<package>@0.0.0-stage` for the four packages inside the window (plugin first, model last). If the window has passed or npm refuses, the user SHALL run `npm deprecate @proofgate-cdk/<package>@0.0.0-stage "<message>"` instead. A version number that was unpublished can never be published again; 1.2.0 is not affected. Kiro checks afterwards that `npm view` no longer lists the version, or shows it as deprecated. Result (2026-11-23, checked by Kiro on the registry): `@proofgate-cdk/cdk-plugin@0.0.0-stage` is unpublished; for `core`, `extractor`, and `model` the user's unpublish did not take effect (the likely reason is npm's rule that a package other packages depend on cannot be unpublished; the error text was not recorded), so the user deprecated them with "Not a release. Use 1.2.0 or later." `latest` is 1.1.2 for all four, and 1.1.2 is not deprecated.
-  4. After the release, Kiro SHALL check from a clean directory that npm `latest` is 1.2.0 for all four packages and that the R2 sequence gives the same exit codes and output with the published packages.
-  5. THE guide (R1), the video (R11), the test build (R5), and the Devpost text (R12) SHALL name 1.2.0. Every output shown SHALL come from that version.
-  6. THE version reported by the plugin (`pluginVersion` in the CDK report) SHALL be 1.2.0 in the published package. Today the source has a fixed string `1.1.2`; the bump SHALL change it, and a test SHALL check that it equals the package version.
+  4. After the release, Kiro SHALL check from a clean directory that npm `latest` is 1.3.0 for all four packages (done 2026-11-28: the registry tarballs equal the ones packed from `main`, and the R2 sequence ran from npm) and that the R2 sequence gives the same exit codes and output with the published packages.
+  5. THE guide (R1), the video (R11), the test build (R5), and the Devpost text (R12) SHALL name 1.3.0. Every output shown SHALL come from that version.
+  6. THE version reported by the plugin (`pluginVersion` in the CDK report) SHALL be 1.3.0 in the published package (checked by a test that it equals the package version). Today the source has a fixed string `1.1.2`; the bump SHALL change it, and a test SHALL check that it equals the package version.
 - Owner: Kiro prepares the release. The user approves, publishes, and decides on `0.0.0-stage`.
 
 ### R5. A free test build that judges can use
@@ -100,7 +101,7 @@ The user story: as a reviewer, I want to read from the rejection which principal
 - Decision (2026-11-23): provide a hosted development environment (GitHub Codespaces or similar) and try it.
 - Missing evidence: the environment definition, a run in it, and the measured setup time.
 - Acceptance criteria:
-  1. THE repository SHALL have a development container definition that a judge can open in GitHub Codespaces. It SHALL install the pinned Node.js, pnpm, and elan with the pinned Lean toolchain, and SHALL install the 1.2.0 packages for the R2 sequence. No AWS tool or credential SHALL be configured in it.
+  1. THE repository SHALL have a development container definition that a judge can open in GitHub Codespaces. It SHALL install the pinned Node.js, pnpm, and elan with the pinned Lean toolchain, and SHALL install the submission version (1.3.0 since revision 5; the setup script reads it from `packages/cdk-plugin/package.json`) for the R2 sequence. No AWS tool or credential SHALL be configured in it.
   2. In a new codespace, the judge SHALL be able to run the R2 sequence with the commands of the R1 guide and get the same exit codes and output as a local run.
   3. THE time from "create codespace" to "ready to run R2" SHALL be measured, with the Lean build shown separately. If it is too long for a judge (the target is set in the design), the design SHALL choose a way to shorten it (for example a prebuild) and measure again.
   4. Cost to the judge: the design SHALL check, in GitHub's current documentation, what a personal account may use free of charge, and the guide SHALL state it. Opening a codespace needs a GitHub account; the guide SHALL say so. The local run of the R1 guide stays as the second way, and a public CI run of the R2 sequence stays as a third way that needs no account.
@@ -118,7 +119,7 @@ The user story: as a reviewer, I want to read from the rejection which principal
   2. Kiro SHALL write an English observation sheet that the participant or the observer fills in.
   3. THE results SHALL be recorded as "not verified" until the user has collected them. Kiro SHALL NOT write or paraphrase observations that it did not receive.
   4. THE submission SHALL cite only the collected results, with the number of participants.
-  5. Schedule: the user asks the two participants by the week of 2026-11-30. THE protocol and the sheet SHALL be ready before the user sends the request, and they SHALL use the 1.2.0 guide; if a trial happens before the release, the protocol SHALL say which commit was used.
+  5. Schedule: the user asks the two participants by the week of 2026-11-30. THE protocol and the sheet SHALL be ready before the user sends the request, and they SHALL use the 1.3.0 guide; if a trial happens before the release, the protocol SHALL say which commit was used.
 - Owner: the user recruits and runs the trials. Kiro prepares the protocol and records the results the user gives.
 
 ### R7. Comparison with existing tools on the same stack
@@ -201,7 +202,7 @@ The user story: as a reviewer, I want to read from the rejection which principal
 
 ## Decisions recorded (2026-11-23)
 
-1. R4: the submission uses 1.2.0, published to npm by the user. The release follows the R2 and R3 code changes.
+1. R4: the submission uses 1.3.0 (revision 5; 1.2.0 before), published to npm by the user. The release follows the R2 and R3 code changes.
 2. R5: a hosted development environment (Codespaces or similar) is provided and tried; the local guide and a CI run stay as further ways.
 3. R6: the user asks the two CDK users by the week of 2026-11-30.
 4. R7: `cdk-nag` goes into an isolated directory outside the workspace, with pinned versions.
