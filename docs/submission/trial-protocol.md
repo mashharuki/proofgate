@@ -1,5 +1,7 @@
 # Trial protocol: can a CDK user fix the stack alone?
 
+Japanese version, for participants who read Japanese: [trial-protocol.ja.md](trial-protocol.ja.md) (it points to `docs/GETTING_STARTED.md`).
+
 Spec `proofgate-kiroween-submission`, R6. The user (the author of ProofGate) runs the trials. Kiro wrote this protocol and the sheet, and records only results that the user sends.
 
 ## Participants

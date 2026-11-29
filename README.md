@@ -1,5 +1,7 @@
 # ProofGate
 
+**日本語:** [ProofGateをはじめる](docs/GETTING_STARTED.md)（1つのCDKスタックで、合成、拒否、修正、通過を、AWSアカウントなしで約10分で試せます）。
+
 **English:** start with [Getting started with ProofGate](docs/GETTING_STARTED.en.md): one CDK stack that synthesizes, is rejected by ProofGate, is fixed, and passes, in about 10 minutes and without an AWS account.
 
 ## 概要
