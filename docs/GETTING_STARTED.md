@@ -199,6 +199,7 @@ pnpm --filter @proofgate-cdk/trial-app build
 pnpm --filter @proofgate-cdk/trial-app part2:synth             # 通常の合成: CDK は何も問題を見つけません
 pnpm --filter @proofgate-cdk/trial-app part2:synth:proofgate   # ProofGate あり
 ```
+出発点には、まだ IAM ロールがないので、ProofGate が検査するものがありません。ProofGate ありの合成は、終了コード 0 で、`ProofGate is on: protected bucket arn:aws:s3:::proofgate-trial-customer-data` の行だけを出力します。IAM のリソースがないテンプレートは、検査するものがないので受け入れられます。安全だと証明されたからではありません。スタックに Lambda 関数（つまりロール）が入ると、通った合成でも `ProofGate: Lean certificate for Part2Stack.template.json checked by the Lean kernel (decide +kernel)` の行が出ます。この行は、検査が動いたことを示します。CDK は `85 feature flags are not configured` も出しますが、これは CDK 自身の通知です。
 拒否の読み方は、第4節の手順2と同じです。誰が（主体）、どのデータに、どうやって（ロール、サービス、変更した関数）、何を変えるか（「Suggested fix」）です。指摘への答え方も同じです。コードを直すか、例外を記録するかです。第5節で、承認（acknowledge）を示しました。承認は、指摘を黙らせるだけで、何も直しません。プラグインの設定には、もう1種類の例外があります。コードの中に残り、レビューで見えます。`new ProofGateValidator({ protectedBucketArns: [...], allowedPassRoleTargets: ["<ロールの Logical ID>"] })` は、そのリストにあるロールを、主体が渡したり、そのロールで動く関数を変更したりすることを許します。チームが許すと決めたロールにだけ使ってください。
 
 ProofGate が答えるのは、1つの問いです。スタックの主体が、別のロールを通って、保護対象のバケットに届けるか（第6節）。バケットの読み取りを与えた関数が、それを持つべきかどうかは、ProofGate は言いません。
