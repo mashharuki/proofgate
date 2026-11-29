@@ -2,7 +2,9 @@
 
 All published packages (`@proofgate-cdk/model`, `@proofgate-cdk/extractor`, `@proofgate-cdk/core`, `@proofgate-cdk/cdk-plugin`) share one version.
 
-## Unreleased
+## 1.3.2 - 2026-11-30
+
+Upgrade notes: one verdict change, in one direction. A template whose `Resource` uses `Fn::Select` of a literal list or of a `Fn::Split` was `PG-IAM-003` before and is now read, so it can be accepted or can get `PG-IAM-004` and `PG-IAM-005` findings that were hidden behind the rejection. Nothing that was reported before is dropped. No change to the API or to the Lean project.
 
 ### Fixed: a stack with a Step Functions `EcsRunTask` was rejected as a whole
 
