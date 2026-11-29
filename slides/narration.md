@@ -2,18 +2,18 @@
 # ProofGate narration script (Japanese key points, then plain English)
 
 前提 / Assumptions
-- 3分以内の1本にする。スライド約81秒 + 動画 93.6秒 = 約175秒（余裕 約5秒）。検証の4つの物差しのスライド（7a、8秒）を足したため、余裕が減った。
+- 3分以内の1本にする。2026-11-29 の最終案は約172秒（余裕 約8秒）。`docs/submission/video-script.md` の時間表が正。スライドは、検証の4つの物差し（7a、8秒）と不具合3件（8b、10秒）を足し、動画は概要（25〜40秒）をカットした。
 - 順序（2026-11-29 に確定）: 冒頭に動画の撮り直し部分の約16秒（問いと、止まるところ）を置き、次に表紙、スライド（課題から中扉まで）、動画の残り（90秒でカット）、終わりカード（1.3.2）。全体の時間表は `docs/submission/video-script.md`。
 - 英語の語数は、1秒あたり約2.3語までに抑えた（合成音声の標準速度で、聞き取りやすい速さ）。
 - 動画の部分は、画面の字幕をそのままナレーションにする（すでに短く平易な英語）。
 - 「Lean が証明する」とは言わない。`iam:PassRole` の経路では、Lean がモデルから検出結果を計算し、TypeScript の結果と照合する。ほかの2形（既存リソースの書き換え、PG-IAM-005）では、TypeScript が出した真偽値を Lean が検査する（`docs/ASSUMPTIONS.md`、`docs/PROOFS.md`）。モデルを作るのは TypeScript なので、「Lean が独立に安全を証明する」とも言わない。
 - 合成音声での読み: `PG-IAM-004` は「P G, I A M, zero zero four」と読ませる（ハイフンで切る）。`S3` は「S three」。`SCP` は「S C P」。
 
-## A. スライド部分（約81秒）
+## A. スライド部分（約90秒）
 
 | # | 見出し | 秒 | 語数の上限 |
 |---|---|---|---|
-| 1 | 表紙 | 4 | 9 |
+| 1 | 表紙 | 6 | 14 |
 | 3 | 1つずつ見ればふつうの権限 | 9 | 20 |
 | 4 | 既存ツールの指摘はポリシー単位だった | 8 | 18 |
 | 5 | 4つそろうと道ができる | 12 | 27 |
@@ -21,12 +21,13 @@
 | 7 | 分からないものは通さない | 8 | 18 |
 | 7a | 検証は、4つの物差しで確かめた | 8 | 18 |
 | 8 | 公開されている91の昇格経路で試した | 11 | 25 |
-| 10 | 経路ごと、デプロイ前に止める（限界と次） | 8 | 18 |
+| 8b | 公開した版の不具合を、検証で見つけて直した | 10 | 23 |
+| 10 | 経路ごと、デプロイ前に止める（限界と次） | 9 | 21 |
 | 9 | 中扉 | 3 | 7 |
 
-### 1. 表紙（4秒）
-- 日本語: ProofGate は、synth の時点で、権限昇格の道を止めます。
-- English (8 words): ProofGate stops privilege escalation paths at synth time.
+### 1. 表紙（6秒）
+- 日本語: ProofGate は、AWS CDK の検証プラグインです。synth の時点で、権限昇格の道を止めます。
+- English (14 words): ProofGate is an AWS CDK validation plugin. It stops privilege escalation paths at synth time.
 
 ### 3. 課題（9秒）
 - 日本語: ロールを渡せる、関数を作れる、S3を読み書きできる。1つずつ見れば、ふつうの権限です。でも、つなぐと、開発者から Lambda を通って、保護したいバケットに届きます。
@@ -60,9 +61,13 @@
 - 60件は、各経路の攻撃の前提を2つのロールのモデルで再現して指摘できた件数。実際に攻撃が成立するかは見ていない（`README.md`、`tests/pathfinding-benchmark.test.ts`）。
 - 注意: 「対象外のため」とは言わない。今後の対応を約束しない（`deck-notes.md`）。
 
-### 10. まとめ（8秒）
-- 日本語: SCP、権限境界、ロールの連鎖は、まだ対象外です。次は、ロール連鎖とデータ境界です。
-- English (15 words): Not covered yet: S C P s, permissions boundaries, and role chains. Role chains and data perimeters come next.
+### 8b. 公開した版の不具合（10秒）
+- 日本語: 公開した版の不具合を、検証で3件見つけました。見逃し、停止、全体の拒否です。3件とも直して公開しました。
+- English (22 words): Verification found three bugs in our own releases. A missed path, a hang, and a rejected stack. All three are fixed and published.
+- 3件: 1.2.0 の PassRole の見逃し（規則を文字列で書いて発見、1.2.1）、ロールが多いと synth が終わらない（規模を測って発見、1.3.1）、`EcsRunTask` を含むスタックの全体拒否（普通に書いたアプリで発見、1.3.2）。画面の下の「14件を検出、誤検知0」は読まない。
+### 10. まとめ（9秒）
+- 日本語: SCP、権限境界、ロールの連鎖、スタックをまたぐ経路は、まだ対象外です。次は、ロール連鎖とデータ境界です。
+- English (21 words): Not covered yet: S C P s, permissions boundaries, role chains, and paths across stacks. Role chains and data perimeters come next.
 - 注意: 532件の話は、動画の後半にあるので、ここでは言わない（重複を避ける）。
 
 ### 9. 中扉（3秒）

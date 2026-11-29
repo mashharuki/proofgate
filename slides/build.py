@@ -362,7 +362,7 @@ def fig_pipeline() -> str:
     u = "pl"
     body = ""
     xs = (130, 430, 730, 1030)
-    steps = ((i_doc(WHITE), "テンプレート"), (i_graph(WHITE), "モデル"), (i_list(WHITE), "候補の経路"), (i_forall(WHITE), "証明"))
+    steps = ((i_doc(WHITE), "テンプレート"), (i_graph(WHITE), "モデル"), (i_list(WHITE), "指摘の一覧"), (i_forall(WHITE), "Leanの検査"))
     for n, (x, (icon, name)) in enumerate(zip(xs, steps)):
         fill = CYD if n == 3 else None
         body += f'<g {fx("pop", 0.3 + n * 0.8)}>' + tile(x, 170, icon, 120, fill, u, 1.3) + label(x, 170 + 60 + 44, name, 28, WHITE) + "</g>"
@@ -425,9 +425,9 @@ def fig_summary() -> str:
     u = "sm"
     body = ""
     body += label(40, 40, "まだ対象外", 28, CYL, 700, "start")
-    for i, (t, d) in enumerate([("SCP", 0.3), ("権限境界", 0.9), ("ロールの連鎖", 1.5)]):
-        x = 40 + i * 380
-        body += f'<g {fx("up", d)}><rect x="{x}" y="80" width="340" height="150" rx="20" fill="none" stroke="{LINE}" stroke-width="2"/>' + label(x + 170, 168, t, 40, WHITE) + "</g>"
+    for i, (t, d) in enumerate([("SCP", 0.3), ("権限境界", 0.8), ("ロールの連鎖", 1.3), ("スタック間の経路", 1.8)]):
+        x = 40 + i * 285
+        body += f'<g {fx("up", d)}><rect x="{x}" y="80" width="265" height="150" rx="20" fill="none" stroke="{LINE}" stroke-width="2"/>' + label(x + 132, 162, t, 28, WHITE) + "</g>"
     body += f'<g {fx("up", 2.4)}><rect x="250" y="300" width="680" height="68" rx="34" fill="{CYD}"/>' + label(590, 345, "次は ロール連鎖とデータ境界へ", 30, WHITE) + "</g>"
     body += f'<g {fx("fade", 3.0)}><text x="590" y="440" font-family="{MONO}" font-size="28" fill="{CYL}" text-anchor="middle">github.com/mashharuki/proofgate</text></g>'
     return svg(1180, 470, body, u)
@@ -593,6 +593,28 @@ def fig_checks() -> str:
     )
     body += credit(1180, 496)
     return svg(1180, 496, body, u)
+def fig_bugs() -> str:
+    """公開した版の不具合を、検証で見つけて直した3件と、直した後の再実行。"""
+    u = "bg"
+    rows = (
+        ("1.2.0 → 1.2.1", "PassRole の見逃し", "規則を文字列で書いて発見"),
+        ("1.3.0 → 1.3.1", "ロールが多いと止まらない", "規模を測って発見"),
+        ("1.3.1 → 1.3.2", "EcsRunTask で全体を拒否", "普通に書いたアプリで発見"),
+    )
+    body = ""
+    for n, (versions, what, how) in enumerate(rows):
+        y = 52 + n * 92
+        d = 0.3 + n * 0.7
+        body += f'<g {fx("pop", d)}><rect x="40" y="{y - 30}" width="250" height="60" rx="30" fill="url(#{u}-tile)" stroke="{LINE}" stroke-width="2"/>'
+        body += f'<text x="165" y="{y + 9}" font-family="{MONO}" font-size="26" font-weight="700" fill="{CYL}" text-anchor="middle">{versions}</text></g>'
+        body += f'<g {fx("fade", d + 0.2)}>' + label(330, y + 10, what, 30, WHITE, 700, "start") + "</g>"
+        body += f'<g {fx("fade", d + 0.5)}>' + label(1140, y + 10, how, 26, GRAY, 600, "end") + "</g>"
+    body += f'<line x1="40" y1="316" x2="1140" y2="316" stroke="{LINE}" stroke-width="2"/>'
+    body += (
+        f'<g {fx("up", 2.6)}>' + label(40, 378, "1.3.2 で再実行：危険な15変種のうち", 28, GRAY, 700, "start")
+        + f'<text x="1140" y="384" font-size="44" font-weight="700" fill="{WHITE}" text-anchor="end"><tspan fill="{CYL}">14件</tspan>を検出、誤検知<tspan fill="{GRN}"> 0</tspan></text></g>'
+    )
+    return svg(1180, 420, body, u)
 FIGURES = {
     "s4-tools": fig_tools,
     "s7-agree": fig_agree,
@@ -609,6 +631,7 @@ FIGURES = {
     "s11-threat": fig_threat,
     "s12-model": fig_model,
     "s13-checks": fig_checks,
+    "s14-bugs": fig_bugs,
 }
 
 

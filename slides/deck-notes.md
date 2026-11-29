@@ -102,6 +102,11 @@ ProofGate は、人から、ロール、S3 までを、つなげて経路とし�
 - 根拠: 未検出31件の内訳を全件数えた（`tests/data/pathfinding-cloud/results.json`、`aws-paths.json`）。IAM ユーザー・グループ関連11件（経路名に User、Group、AccessKey、LoginProfile を含む。`iam:CreateAccessKey`、`iam:PutUserPolicy`、`iam:AddUserToGroup` など）。既存リソースの書き換え16件（分類 `existing-passrole`。`ssm:SendCommand`、`ecs:ExecuteCommand` など）。その他4件（`cloudformation-005`、`iam-001`、`iam-016`、`sts-001`）。
 - 注意: 分類は経路名と分類名からの機械的な集計で、1件ずつの原因までは調べていない。「対象外のため」とは言い切らず、「今はまだ扱っていない形」と言う。今後の対応の約束はしない。
 
+## 8b. 公開した版の不具合を、検証で見つけて直した（10秒）
+公開した版の不具合を、検証で3件見つけました。見逃し、停止、全体の拒否です。3件とも直して公開しました。
+- 図の動き: 3行が順に出て、最後に「1.3.2 で再実行：危険な15変種のうち 14件を検出、誤検知 0」が出る。
+- 根拠: 1.2.0 → 1.2.1（`iam:PassRole` の Resource に `:role/` が無いと数えていなかった。CHANGELOG 1.2.1。規則を文字列で書く作業で見つけた）。1.3.0 → 1.3.1（50ロールで900秒を超えても終わらない。CHANGELOG 1.3.1。規模を測って見つけた）。1.3.1 → 1.3.2（`EcsRunTask` を含むスタックが全部 `PG-IAM-003`。CHANGELOG 1.3.2、`examples/scale-stacks/REPORT.md`）。再実行は `examples/scale-stacks/data/rerun-as-written-after-fix.tsv`（27変種、危険な15のうち14を検出、誤検知0、予想は27のうち26が的中）。見逃した1件（`per-service-deploy`）は、スタックをまたぐ経路で、まとめのスライドの4つ目の箱。
+- 注意: 「外部の評価で見つけた」とは書かない（提出資料の方針）。
 ## 9. 中扉（4秒）
 
 止まったら、どう直すのか。さっそく見てみます。
@@ -127,15 +132,16 @@ SCP や権限境界、ロールの連鎖は、まだ対象外です。次は、�
 - 根拠: 46/47 と 60/91 は pathfinding.cloud のベンチマーク（`tests/pathfinding-benchmark.test.ts`）。879（起動アクションの表の大きさ）は、スライド5の台本の補足にだけ残し、この画面からは外した（60/91 と母集団が違うため）。
 - 根拠: 532件 は、評価器が見落とした経路の件数（生成テストで再現した失敗ケース数）。スライドでは単位の「件」を付けた。原因は2つの不具合（`?` の扱い、バケットの一部への権限）で、1つ目の修正後に178件が残り、2つ目で0件（`.kiro/specs/proofgate-verification-hardening/summary.md`）。
 - 注意: Kiro を導入する前の作業を、Kiro でやったこととして話さない（`.kiro/steering/kiroween.md` の方針）。
+- 2026-11-29: 「まだ対象外」の箱は4つ（SCP、権限境界、ロールの連鎖、スタック間の経路）。CDK でスタックを分けると、別のスタックにあるロールを渡す経路は見えない（案内書の第6節、`examples/scale-stacks` の `per-service-deploy`）。
 - 締め: 画面下に `github.com/mashharuki/proofgate`（提出前に、リポジトリが公開されていることを確認する）。
 
 ## 補足スライド（動画には入れない。質問への備えと提出資料用）
 
-- 11. 脅威は、公開の事例から規則にした: 公開の昇格経路91件（pathfinding.cloud。Rhino Security Labs の事例も参照）を集め、4つの形（新しくロールを渡す47、既存の書き換え22、成りすまし14、自己書き換え8）に分けて、扱う形を決め、規則にした。本物の IAM への58件の観測（`iam:SimulateCustomPolicy`、2026-11-21）で確かめた。迷うところは指摘が増える側に倒した（`docs/ASSUMPTIONS.md`）。根拠: `.kiro/steering/direction-research.md`、`docs/PROOFS.md`。注意: 91経路すべてを扱うわけではない（60件。スライド7）。
-- 12. Leanのモデルは、テンプレートから機械で作る: extractor がロール・権限・信頼先だけを抜き、読めない書き方は `PG-IAM-003` で止める。generator が、モデルを Lean の定義として書き出す。Lean が計算した結果を、TypeScript の結果と突き合わせる（`docs/architecture.md`）。注意: 抜き出しと書き出しは TypeScript の仕事で、信頼する側に入る。「Lean が証明する」とは言わない。「iam:PassRole の経路では Lean が計算する。ほかの2形は TypeScript の真偽値を検査する」。
-- 13. テンプレートから証明まで: 4段の流れ（テンプレート、モデル、候補の経路、証明）。TypeScript が前半、Lean 4 が最後を担当する。
-- 14. 4つの条件がそろうと UNSAFE: 4つの条件がすべて true のときだけ UNSAFE。`iam:PassRole` の経路は Lean がモデルから計算し、ほかの2形は TypeScript が出した真偽値を Lean が検査する。
-- 15. ルールID一覧: 現在ある3つ（PG-IAM-003、004、005）。意図して許可する場合は、設定の `allowedPassRoleTargets`（004 の対象ロール）と `allowedPolicyWriters`（005 の書き込み役）に書く。PG-IAM-001 と 002 は、リポジトリのどこにも出てこない。
+- 12. 脅威は、公開の事例から規則にした: 公開の昇格経路91件（pathfinding.cloud。Rhino Security Labs の事例も参照）を集め、4つの形（新しくロールを渡す47、既存の書き換え22、成りすまし14、自己書き換え8）に分けて、扱う形を決め、規則にした。本物の IAM への58件の観測（`iam:SimulateCustomPolicy`、2026-11-21）で確かめた。迷うところは指摘が増える側に倒した（`docs/ASSUMPTIONS.md`）。根拠: `.kiro/steering/direction-research.md`、`docs/PROOFS.md`。注意: 91経路すべてを扱うわけではない（60件。スライド7）。
+- 13. Leanのモデルは、テンプレートから機械で作る: extractor がロール・権限・信頼先だけを抜き、読めない書き方は `PG-IAM-003` で止める。generator が、モデルを Lean の定義として書き出す。Lean が計算した結果を、TypeScript の結果と突き合わせる（`docs/architecture.md`）。注意: 抜き出しと書き出しは TypeScript の仕事で、信頼する側に入る。「Lean が証明する」とは言わない。「iam:PassRole の経路では Lean が計算する。ほかの2形は TypeScript の真偽値を検査する」。
+- 14. テンプレートからLeanの検査まで: 4段の流れ（テンプレート、モデル、候補の経路、証明）。TypeScript が前半、Lean 4 が最後を担当する。
+- 15. 4つの条件がそろうと UNSAFE: 4つの条件がすべて true のときだけ UNSAFE。`iam:PassRole` の経路は Lean がモデルから計算し、ほかの2形は TypeScript が出した真偽値を Lean が検査する。
+- 16. ルールID一覧: 現在ある3つ（PG-IAM-003、004、005）。意図して許可する場合は、設定の `allowedPassRoleTargets`（004 の対象ロール）と `allowedPolicyWriters`（005 の書き込み役）に書く。PG-IAM-001 と 002 は、リポジトリのどこにも出てこない。
 
 ## 収録のしかた
 
