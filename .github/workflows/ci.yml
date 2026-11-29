@@ -57,6 +57,9 @@ jobs:
       - name: Demo on one stack (plain synth, rejection, fix, pass)
         run: pnpm demo:fix
 
+      - name: Trial Part 2 (the 8 reference solutions, with ProofGate on)
+        run: pnpm --filter @proofgate-cdk/trial-app part2:solutions
+
       - name: Audit Lean sources
         run: |
           if grep -REn '(^|[^[:alnum:]_])sorry([^[:alnum:]_]|$)|^[[:space:]]*axiom[[:space:]]' packages/cdk-plugin/lean --include='*.lean'; then

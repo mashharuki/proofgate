@@ -22,6 +22,8 @@ cd /tmp/trial-npm && npm install && npx tsc -p tsconfig.json && node dist/run-va
 ## ファイル
 
 - `src/app.ts`: 変種のアプリ。`src/variants.ts`: 変種の一覧。`src/run-variants.ts`: すべての変種を合成して期待表と比べます。
+- `src/part2.ts`: 試用のPart 2の出発点（参加者が書き足す）。`src/part2-solutions.ts`、`src/part2-list.ts`、`src/run-part2.ts`: 観察者用の参照解8つと、期待表（`data/expected-part2.json`）と比べる実行（`pnpm --filter @proofgate-cdk/trial-app part2:solutions`）。予想は`data/predictions-part2.txt`、記録は`data/results-2026-11-29-part2.txt`。`docs/submission/trial-part2.md`を見てください。
+  English: `part2.ts` is the starting point of trial Part 2 (the participant adds the stack); `part2-solutions.ts` holds the 8 reference solutions for the observer, and `run-part2.ts` compares them with `data/expected-part2.json`.
 - `src/probe.ts`: よく使うCDKのConstructを1つずつ試す探索用のアプリです（`PROBE=<名前>`、レビューした試験ではありません）。
 - `data/predictions-*.txt`: 足した変種の予想です。どれも最初の実行の前に書きました。
 - `data/results-*.txt`: 実行の記録です（日付、変種の数、比べた版）。`data/expected-*.json`は、最新の記録から作った期待表です。

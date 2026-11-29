@@ -47,10 +47,30 @@ Fill one sheet per participant. Write what the participant said and did, in thei
 
 7. Questions they asked the observer (word for word), and any help given:
 
-## At the end (ask these three questions, write the answers word for word)
+## At the end of Part 1 (ask these three questions, write the answers word for word)
 
 1. "Who would use this?"
 2. "What did it stop?"
 3. "How did you fix it?"
 
 Anything else they said:
+
+## Part 2: write the stack (`trial-part2.md`)
+
+| Field                                            | Value |
+| ------------------------------------------------ | ----- |
+| Start time                                       |       |
+| End time (said "done", or stopped at 30 minutes) |       |
+| Stopped before the end? Why?                     |       |
+1. First version of `ReportFunction`, `PublicApiFunction`, and `Deploy` (paste, or describe). Did `Deploy` get `iam:PassRole` on `*`, or a wide `lambda:*`? Their reason:
+2. What ProofGate said about the first version (exit code, rule IDs, the line they read first):
+3. Where did they look, and what did they change after the rejection? (one row per round)
+   | Round | What they read / said | What they changed | Exit code of the next run |
+   | ----- | --------------------- | ----------------- | ------------------------- |
+4. Did they use an acknowledgement, `allowedPassRoleTargets`, or `AdministratorAccess`? Which, and their reason (word for word). If they thought a team would need an exception, what did they say?
+5. Final code (diff against `part2.ts`):
+6. Did ProofGate accept the final stack? Exit code:
+7. Text they misread, asked about, or called confusing (quote it):
+8. Questions asked to the observer (word for word), and any help given:
+9. Ask: "In your final stack, does `PublicApiFunction` have any way to read `CustomerData`?" Their answer, word for word (do not comment):
+10. Which reference solution (`trial-part2.md`) is closest to the final stack, if any:

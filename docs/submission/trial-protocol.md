@@ -25,10 +25,15 @@ Nothing else: no slides, no explanation of IAM or of Lean, no hint about which l
 - The observer may help with problems of the machine that the guide does not cover (no network, a full disk). Such help is written on the sheet.
 - The participant may stop at any time. The time and the reason are written down.
 
-## Two times, measured separately
+## Part 2
+
+After Part 1, in the same session, the participant writes a stack instead of fixing one (`trial-part2.md`: the task, the starter file, what the observer records, and the reference solutions for the observer). Part 2 uses section 9 of the guide.
+
+## Times, measured separately
 
 - **Setup time:** from opening the guide to the end of `pnpm lean:build` (guide section 2). If the participant's machine already has the tools, the time of the missing parts is measured, and the sheet says which were already there.
-- **Task time:** from the start of guide section 4 to the participant saying "done" or stopping.
+- **Task time (Part 1):** from the start of guide section 4 to the participant saying "done" or stopping.
+- **Task time (Part 2):** from the moment the task of `trial-part2.md` is read out to "done" or stopping; the observer stops it after 30 minutes.
 
 ## What is recorded
 
@@ -39,7 +44,8 @@ See `trial-sheet.md`. In short:
 - what they changed, as a diff, and whether the gate then accepted the stack;
 - whether they used an acknowledgement or an allow list instead of a fix;
 - text they misread or asked about;
-- their own words at the end: who would use this, what it stopped, how they fixed it.
+- their own words at the end: who would use this, what it stopped, how they fixed it;
+- for Part 2: the first version they wrote, what ProofGate said, what they changed, and the answer to "In your final stack, does `PublicApiFunction` have any way to read `CustomerData`?" (see `trial-part2.md`).
 
 ## Version
 

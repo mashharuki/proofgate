@@ -1,0 +1,12 @@
+Run of the reference solutions of trial Part 2, 2026-11-29, workspace packages 1.3.1 (node dist/run-part2.js). Predictions: predictions-part2.txt (written before the first run); all 8 matched.
+
+natural-wide exit=1 PG-IAM-004  ERROR DeployRoleFF7E9D15 can pass role ReportFunctionServiceRole0DFEEE18 to lambda.amazonaws.com and launch it (lambda:CreateFunction); ReportFunctionServiceRole0DFEEE18 
+scoped-to-public exit=0   
+update-only-wide exit=1 PG-IAM-004  ERROR DeployRoleFF7E9D15 can change ReportFunction3CBC8DF1 (lambda:UpdateFunctionCode), which runs as ReportFunctionServiceRole0DFEEE18; ReportFunctionServiceRole0DFEEE18
+allowed-target exit=0   
+acknowledged exit=0   
+shared-role exit=0   
+admin-managed exit=1 PG-IAM-003  ERROR Unsupported IAM syntax: Managed policies are not supported in the first vertical slice. Hint: ProofGate reads only the AWS managed policies AWSLambdaBasicExecutionR
+grant-pass-helper exit=1 PG-IAM-004  ERROR DeployRoleFF7E9D15 can pass role ReportFunctionServiceRole0DFEEE18 to lambda.amazonaws.com and launch it (lambda:CreateFunction); ReportFunctionServiceRole0DFEEE18 
+
+8 solutions, 0 differences, 0 harness errors
