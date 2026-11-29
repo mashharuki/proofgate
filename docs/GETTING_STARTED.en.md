@@ -187,3 +187,15 @@ So Lean proves a property of the model it is given. It does not prove anything a
 ## 8. Time
 
 Measured on 2026-11-23 on the author's macOS machine (Apple silicon), in a fresh clone, but with the pnpm store and the Lean toolchain already downloaded: `pnpm install` 2 s, `pnpm build` 4 s, `pnpm lean:build` 2 s, each synth about 2 s, `pnpm demo:fix` 7 s. A first run without any cache, on a fresh GitHub Actions runner (`ubuntu-latest`, job "Demo with the published npm version", 2026-11-23): Node.js and pnpm set-up 15 s, elan under 1 s, `npm install` of 1.2.0 and the build of the copy 9 s, and the four steps 20 s, which includes the download of the Lean toolchain and the first build of the bundled Lean project; 46 s in total. In a new GitHub Codespace (2-core machine, 2026-11-23), the setup script of the dev container took 3 min 21 s: elan 1 s, `pnpm install` 19 s, `pnpm build` 39 s, `pnpm lean:build` 123 s (most of it the download of the Lean toolchain), and the npm copy of the demo 18 s. Add the time GitHub needs to create the container before that script starts; it was not measured. Then `node scripts/demo-fix.mjs --app-dir ~/proofgate-npm-demo` ran the four steps with the expected results.
+
+## 9. Try it on a stack you write
+
+`examples/trial-app/src/part2.ts` is a starter stack with one protected bucket, `CustomerData` (`arn:aws:s3:::proofgate-trial-customer-data`), and ProofGate already registered. Add your own constructs to it, build, and synth:
+
+```bash
+pnpm --filter @proofgate-cdk/trial-app build
+pnpm --filter @proofgate-cdk/trial-app part2:synth             # plain synth: CDK sees nothing wrong
+pnpm --filter @proofgate-cdk/trial-app part2:synth:proofgate   # with ProofGate
+```
+Read a rejection as in section 4, step 2: who (the principal), which data and how (the role, the service or the changed function), what to change ("Suggested fix"). The ways to answer a finding are the same: change the code, or record an exception. Section 5 shows the acknowledgement, which silences the finding and fixes nothing. The configuration of the plugin has a second kind of exception, which stays in the code and shows in a review: `new ProofGateValidator({ protectedBucketArns: [...], allowedPassRoleTargets: ["<logical ID of a role>"] })` lets the principals pass, or change the functions of, the roles in that list. Use it only for a role that your team has decided to allow.
+ProofGate answers one question: can a principal of the stack reach the protected bucket through another role (section 6). It does not say that a function that you gave a read of the bucket should have it.

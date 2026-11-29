@@ -8,7 +8,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "synth": "cdk synth --quiet",
     "synth:proofgate": "PROOFGATE=1 cdk synth --quiet",
-    "variants": "tsc -p tsconfig.json && node dist/run-variants.js"
+    "variants": "tsc -p tsconfig.json && node dist/run-variants.js",
+    "part2:synth": "cdk synth --quiet --app \"node dist/part2.js\"",
+    "part2:synth:proofgate": "PROOFGATE=1 cdk synth --quiet --app \"node dist/part2.js\"",
+    "part2:solutions": "tsc -p tsconfig.json && node dist/run-part2.js"
   },
   "dependencies": {
     "@proofgate-cdk/cdk-plugin": "workspace:*",
