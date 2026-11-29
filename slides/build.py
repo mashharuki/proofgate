@@ -6,7 +6,7 @@ Build script for the demo-video slides (Marp).
   python3 slides/build.py           図(SVG)を生成し、PDFとアニメーション付きHTMLを書き出す
   python3 slides/build.py svg       図(SVG)だけを生成する
 
-- 図は slides/images/*.svg に出力します。素材は自作の汎用イラストで、ロゴは使いません。ただし補足の3枚（s11〜s13）は、いらすとやの挿絵10点を埋め込みます（先に python3 slides/fetch-irasutoya.py で取得）。
+- 図は slides/images/*.svg に出力します。素材は自作の汎用イラストで、ロゴは使いません。ただし3枚（s11〜s13。s13 は本編のページ7）は、いらすとやの挿絵10点を埋め込みます（先に python3 slides/fetch-irasutoya.py で取得）。
 - PDFは静止画です（アニメーションの最終状態）。
 - HTMLは図をインラインSVGに差し替え、表示中のスライドだけが動きます（画面録画用）。
 """
@@ -513,7 +513,7 @@ def fig_agree() -> str:
 
 
 # ---------------------------------------------------------------------------------------------
-# いらすとやの挿絵を使う3枚（補足スライド）。PNGは git に入れず、`python3 slides/fetch-irasutoya.py` で取得します。
+# いらすとやの挿絵を使う3枚（脅威とモデルは補足、検証は本編）。PNGは git に入れず、`python3 slides/fetch-irasutoya.py` で取得します。
 # 図には base64 で埋め込みます（素材そのものは配布せず、図の一部として使う）。1つの制作物につき20点まで。
 # Three appendix figures with illustrations from irasutoya.com. The PNGs are fetched, not committed, and are embedded
 # in the figure as part of the design. The terms allow 20 per work.
