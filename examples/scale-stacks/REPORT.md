@@ -4,6 +4,15 @@
 生データ: `data/results.json`（460回の実行。標準出力と標準エラーをそのまま含む）。予想: `data/predictions.json`（実行前にコミット、変更なし）。予想の訂正: `data/prediction-corrections.json`。集計: `scripts/analyze.py`。
 English summary at the end of this file.
 
+## 追記（2026-11-29）: `Fn::Select` を読めるようにした後の、`as-written` の再実行
+
+以下の本文は、`Fn::Select`/`Fn::Split` を読めるようにする前の測定です（PR #64 より前）。#64 の後、`as-written`（`-c batch` なし）の27変種を、規模Sで1回ずつ、`main`（`2ea1405`）で流しました（`data/rerun-as-written-after-fix.tsv`。ProofGate ありの `cdk synth` の終了コード、出たルール、秒）。測定は、このファイルの本文の測定とは別の、1回だけの実行です。
+
+- 27変種すべてが `PG-IAM-003` ではなくなりました。**予想（`data/predictions.json`）は、27変種のうち26が当たりました。** 外れた1つは `per-service-deploy` で、本文の2節と同じ理由（デプロイロールと、渡せるロールが別のテンプレート。`data/prediction-corrections.json`）です。
+- 範囲内の危険な15変種のうち14を検出しました（`PG-IAM-004` が12、`PG-IAM-005` が2）。見逃しは `per-service-deploy` の1つ。安全な変種（`baseline`、`safe-*` の3つ）は、すべて受理しました。誤検知は0です。範囲外は、本文の `adapted` と同じ結果でした（拒否、または予想どおりの黙った受理）。
+- 時間: ProofGate ありの `cdk synth` は、`baseline` で約22秒、危険な変種で21〜37秒でした（通常の `cdk synth` は約2秒）。本文の `adapted`（規模S、約7〜16秒）より長いのは、`ecs:RunTask` を含む状態機械を、ProofGate が読んで検査するようになったためだと考えられます（原因は測っていません）。規模M以降は、この再実行では測っていません。
+- 1つの架空アプリ、1回の実行、正解の定義は本文と同じです。本文の「この結果から言えないこと」は、そのまま当てはまります。
+
 ## 先に結論
 
 1. **チームが普通に書いたアプリは、ProofGateに拒否された（`PG-IAM-003`）。** 原因は、Step Functionsの `EcsRunTask`（ECSタスクを起動する標準のタスク）がCDKに出させる `Fn::Select`/`Fn::Split` を使ったリソース指定を、ProofGateが読めないこと。ECSタスクを動かす状態機械が1つあるだけで、そのスタック全体が拒否され、そのスタック内の他の指摘（`PG-IAM-004`/`005`）は出ない。
