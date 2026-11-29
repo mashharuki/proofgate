@@ -151,6 +151,15 @@ synthで止める、権限昇格の道
 ---
 
 <!-- _class: image-full -->
+<!-- _header: 検証 -->
+
+# 公開した版の不具合を、検証で見つけて直した
+
+![w:1180](images/s14-bugs.svg)
+
+---
+
+<!-- _class: image-full -->
 <!-- _header: まとめ -->
 
 # 経路ごと、デプロイ前に止める
@@ -191,7 +200,7 @@ synthで止める、権限昇格の道
 <!-- _class: image-full -->
 <!-- _header: 補足 -->
 
-# テンプレートから証明まで
+# テンプレートからLeanの検査まで
 
 ![w:1180](images/s6-pipeline.svg)
 
