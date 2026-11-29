@@ -1,6 +1,6 @@
 /**
  * Resourceの値リゾルバです（spec proofgate-cdk-construct-support, R1）。
- * CloudFormationの値（文字列、`Fn::Join`、`Ref`、`Fn::GetAtt`）を、1つの文字列にします。
+ * CloudFormationの値（文字列、`Fn::Join`、`Ref`、`Fn::GetAtt`、`Fn::Sub`、`Fn::Select`）を、1つの文字列にします。
  * 読めない値はundefinedを返し、呼び出し側が未対応（PG-IAM-003）として扱います。部分的な結果は返しません。
  *
  * 方針（design 3）: 既知の部分は正確に使い、未知だが必ず存在する部分はワイルドカード`*`で読みます。
@@ -145,6 +145,94 @@ function resolveSub(text: unknown, context: ResolveContext): Alternatives | unde
   }
   return [...new Set(combined)];
 }
+/**
+ * `Fn::Select [index, list]`です（spec proofgate-cdk-construct-support, R1の続き。2026-11-29）。`list`は、リテラルの配列か、
+ * `Fn::Split [区切り, 値]`です。Step Functionsの`EcsRunTask`が、`ecs:RunTask`のResourceを、タスク定義への`Ref`の
+ * `Fn::Split`と`Fn::Select`で組み立てるため、読めないとスタック全体が`PG-IAM-003`になっていました。
+ * 範囲外の添字、整数でない添字、空の区切り、`Fn::Split`だけ（`Fn::Select`なし）は、これまでどおり読みません。
+ * `Fn::Select [index, list]`. The list is a literal array or `Fn::Split [delimiter, value]`. Step Functions' `EcsRunTask` writes
+ * the Resource of `ecs:RunTask` with Select and Split of `Ref` of the task definition, and the stack was rejected as a whole.
+ * An index out of range, a non-integer index, an empty delimiter, and a Split without a Select are still not read.
+ */
+function resolveSelect(args: unknown, context: ResolveContext): Alternatives | undefined {
+  return selectValue(args, context)?.alternatives;
+}
+/** 候補の集合と、その値が`*`以外の部分に区切りを含まない形（`structured`）かどうかです。 */
+interface Resolved {
+  readonly alternatives: Alternatives;
+  readonly structured: boolean;
+}
+function selectValue(args: unknown, context: ResolveContext): Resolved | undefined {
+  if (!Array.isArray(args) || args.length !== 2) return undefined;
+  const [rawIndex, list] = args;
+  const index =
+    typeof rawIndex === "number"
+      ? rawIndex
+      : typeof rawIndex === "string" && /^\d+$/.test(rawIndex)
+        ? Number(rawIndex)
+        : Number.NaN;
+  if (!Number.isInteger(index) || index < 0) return undefined;
+  if (Array.isArray(list)) {
+    const item: unknown = list[index];
+    if (item === undefined) return undefined;
+    const alternatives = resolveValue(item, context);
+    return alternatives === undefined ? undefined : { alternatives, structured: false };
+  }
+  if (isObject(list) && Object.keys(list).length === 1 && "Fn::Split" in list) {
+    return resolveSplitSelect(list["Fn::Split"], index, context);
+  }
+  return undefined;
+}
+/**
+ * `Fn::Split`の入力です。`AWS::ECS::TaskDefinition`への`Ref`は、CloudFormationの文書では、タスク定義のARN
+ * `arn:<partition>:ecs:<region>:<account>:task-definition/<family>:<revision>`です（CDKの`EcsRunTask`の式も、この形を前提に
+ * `:`と`/`で分けます）。未知の部分（リージョン、アカウント、family、リビジョン）にはコロンもスラッシュも入らないので、
+ * `*`のままの形（`structured`）として、区切りで分けられます。分けた部分を、さらに分ける（`Select`の中の`Select`）ときも、
+ * 同じ形のままです。ほかの未知の値は、`*`が区切りを含みうるので、分けられません。
+ * The input of `Fn::Split`. `Ref` of an `AWS::ECS::TaskDefinition` is the ARN of the task definition, and `EcsRunTask` splits
+ * it by `:` and `/` itself. Its unknown parts hold no colon and no slash, so the `*` form can be split (`structured`), and a
+ * part of it can be split again. Any other unknown value may contain the delimiter in its `*`, so it cannot be split.
+ */
+function splitSource(value: unknown, context: ResolveContext): Resolved | undefined {
+  if (isObject(value) && Object.keys(value).length === 1) {
+    if (
+      typeof value.Ref === "string" &&
+      resourceOf(context, value.Ref)?.Type === "AWS::ECS::TaskDefinition"
+    ) {
+      return {
+        alternatives: PARTITIONS.map((p) => `arn:${p}:ecs:*:*:task-definition/*:*`),
+        structured: true,
+      };
+    }
+    if ("Fn::Select" in value) return selectValue(value["Fn::Select"], context);
+  }
+  const alternatives = resolveValue(value, context);
+  return alternatives === undefined ? undefined : { alternatives, structured: false };
+}
+function resolveSplitSelect(
+  args: unknown,
+  index: number,
+  context: ResolveContext,
+): Resolved | undefined {
+  if (!Array.isArray(args) || args.length !== 2) return undefined;
+  const [delimiter, value] = args;
+  if (typeof delimiter !== "string" || delimiter.length === 0) return undefined;
+  const source = splitSource(value, context);
+  if (source === undefined) return undefined;
+  const parts: string[] = [];
+  for (const text of source.alternatives) {
+    // 未知の値（`*`を含む）は、どの部分が選ばれるか分からないので、選んだ部分も未知（`*`）です。大きい集合なので、指摘が増えるだけです。
+    // An unknown value (it holds `*`): the chosen part is unknown too, read as `*`, a larger set.
+    if (!source.structured && text.includes("*")) {
+      parts.push("*");
+      continue;
+    }
+    const part = text.split(delimiter)[index];
+    if (part === undefined) return undefined;
+    parts.push(part);
+  }
+  return { alternatives: [...new Set(parts)], structured: source.structured };
+}
 /** 値を、候補の文字列の集合にします。読めなければundefinedです。 */
 export function resolveValue(value: unknown, context: ResolveContext): Alternatives | undefined {
   if (typeof value === "string") return [value];
@@ -154,6 +242,7 @@ export function resolveValue(value: unknown, context: ResolveContext): Alternati
   if ("Ref" in value) return resolveRef(value.Ref, context);
   if ("Fn::GetAtt" in value) return resolveGetAtt(value["Fn::GetAtt"], context);
   if ("Fn::Sub" in value) return resolveSub(value["Fn::Sub"], context);
+  if ("Fn::Select" in value) return resolveSelect(value["Fn::Select"], context);
   if ("Fn::Join" in value) {
     const join = value["Fn::Join"];
     if (!Array.isArray(join) || join.length !== 2) return undefined;

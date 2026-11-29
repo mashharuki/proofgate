@@ -185,6 +185,7 @@ ProofGate reports three kinds of finding:
 - `PG-IAM-005`: a role that can change IAM itself (attach a policy to its own role, rewrite another role's trust policy, or create a role and attach a policy to it).
 - `PG-IAM-003`: anything ProofGate cannot read (unsupported syntax, an unknown managed policy, a parameter in a `Resource`). It is rejected, never assumed safe.
 
+ProofGate checks each template of the app by itself. A role that can pass or change roles that are in another stack is not connected with them: if the deploy role is in one stack and the roles it can pass are in another, ProofGate does not see the path (a literal ARN is accepted silently; a value imported from another stack is rejected with `PG-IAM-003`). Put the deploy role in the same stack as the roles it can pass, or review that path by hand.
 Not modeled: service control policies, permissions boundaries, session policies, resource policies, explicit deny, conditions such as `iam:PassedToService`, role chains through `sts:AssumeRole`, IAM users and groups, cross-stack and cross-account references, and changes after deployment. The details (in Japanese, with English paragraphs) are in [docs/ASSUMPTIONS.md](ASSUMPTIONS.md) and [docs/SUPPORTED_IAM.md](SUPPORTED_IAM.md).
 
 ## 7. What Lean checks
