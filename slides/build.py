@@ -22,7 +22,8 @@ ROOT = Path(__file__).resolve().parent
 IMAGES = ROOT / "images"
 OUT = ROOT / "out"
 
-FONT = "'Hiragino Maru Gothic ProN','Zen Maru Gothic','Hiragino Sans',sans-serif"
+FONT_JA = "'Hiragino Maru Gothic ProN','Zen Maru Gothic','Hiragino Sans',sans-serif"
+FONT = FONT_JA
 MONO = "'SF Mono',Menlo,Monaco,monospace"
 CY = "#00c4e4"
 CYL = "#7fe3f5"
@@ -37,6 +38,91 @@ GRAY = "#a09aa4"
 LINE = "#3c3c46"
 WHITE = "#ffffff"
 
+# ---------------------------------------------------------------------------------------------
+# 英語版。`python3 build.py en` で images/en/ と out/deck.en.* を作ります。日本語の文字列を英語に引き当てる表です。
+# English edition: `python3 build.py en` writes images/en/ and out/deck.en.*. A table from the Japanese strings to English.
+# ---------------------------------------------------------------------------------------------
+LANG = "ja"
+FONT_EN = "-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif"
+EN = {
+    "CDK アプリ": "CDK app",
+    "通す": "Pass",
+    "止める": "Stop",
+    "ロールを渡せる": "Can pass a role",
+    "関数を作れる": "Makes functions",
+    "S3を読み書き": "Reads/writes S3",
+    "S3バケット": "S3 bucket",
+    "渡す": "Pass",
+    "動かす": "Run",
+    "届く": "Reach",
+    "1つずつ見る": "One by one",
+    "つなげて見る": "Joined",
+    "経路が見える": "Sees the path",
+    "渡せる": "Can pass",
+    "起動できる": "Can launch",
+    "信頼される": "Is trusted",
+    "全部そろうと、権限昇格の経路あり": "All four: an escalation path",
+    "テンプレート": "Template",
+    "モデル": "Model",
+    "指摘の一覧": "Findings",
+    "Leanの検査": "Lean check",
+    "経路なし": "No path",
+    "経路あり": "Path found",
+    "読めない": "Unreadable",
+    "まだ対象外": "Not covered yet",
+    "権限境界": "Permissions boundaries",
+    "ロールの連鎖": "Role chains",
+    "スタック間の経路": "Paths across stacks",
+    "次は ロール連鎖とデータ境界へ": "Next: role chains and data perimeters",
+    "ロールを渡して新しく動かす": "Pass a role and launch",
+    "動いているものを書き換える": "Change something running",
+    "ほかの主体に成りすます": "Impersonate another principal",
+    "自分の権限を書き換える": "Change its own permissions",
+    "全部で": "Total",
+    "未検出31件の内訳: IAMユーザー・グループ11、既存リソースの書き換え16、ほか4": "Not found (31): IAM users and groups 11, changes to existing resources 16, other 4",
+    "検出 = 攻撃の前提を再現できた件数。実際に攻撃が成立するかは見ていない": "Found = the preconditions of the attack were reproduced. We did not check that the attack works.",
+    "判定": "Verdict",
+    "一致？": "Match?",
+    "一致 → そのまま": "Match: as is",
+    "食い違い → 止める": "Mismatch: stop",
+    "イラスト：いらすとや": "Illustrations: Irasutoya",
+    "集める": "Collect",
+    "公開の昇格経路 91件": "91 public escalation paths",
+    "規則にする": "Make rules",
+    "4つの形に分けて決める": "Four shapes, then decide",
+    "確かめる": "Check",
+    "本物のIAMで58件": "58 real IAM decisions",
+    "読む": "Read",
+    "ロール・権限・信頼先だけ": "Roles, permissions, trust only",
+    "書き出す": "Write",
+    "Leanの定義として": "As a Lean definition",
+    "突き合わせる": "Compare",
+    "Leanと TypeScript の結果": "Lean and TypeScript results",
+    "本物のIAMの観測と照合": "Compared with real IAM decisions",
+    "58件": "58",
+    "生成テスト：判定役・TypeScript・Lean": "Generated tests: oracle, TypeScript, Lean",
+    "2,000件": "2,000",
+    "現実的なCDKスタック（予想は先に固定）": "Realistic CDK stacks (result fixed first)",
+    "84件": "84",
+    "公開の昇格経路（攻撃の前提だけ）": "Public paths (preconditions only)",
+    "生成テストが見つけた見逃し": "Misses found by generated tests",
+    "532件": "532",
+    "0件": "0",
+    "PassRole の見逃し": "PassRole path missed",
+    "規則を文字列で書いて発見": "Found while writing the spec",
+    "ロールが多いと止まらない": "Hang with many roles",
+    "規模を測って発見": "Found by measuring scale",
+    "EcsRunTask で全体を拒否": "EcsRunTask rejected",
+    "普通に書いたアプリで発見": "Found with an ordinary app",
+    "1.3.2 で再実行：危険な15変種のうち": "Rerun on 1.3.2: of 15 dangerous variants",
+}
+def tr(text: str) -> str:
+    return EN.get(text, text) if LANG == "en" else text
+def set_lang(lang: str) -> None:
+    global LANG, FONT, IMAGES
+    LANG = lang
+    FONT = FONT_EN if lang == "en" else FONT_JA
+    IMAGES = ROOT / "images" / "en" if lang == "en" else ROOT / "images"
 # 全SVGで共通のアニメーション。`.bespoke-marp-active`（表示中のスライド）の下でだけ動く。
 # 付いていない場合（PDF・画像）は最終状態の静止画になる。
 BASE_CSS = """
@@ -236,7 +322,7 @@ def tile(cx: float, cy: float, icon: str, s: float = 96, fill: str | None = None
 
 
 def label(x: float, y: float, text: str, size: int = 24, color: str = WHITE, weight: int = 700, anchor: str = "middle") -> str:
-    return f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{color}" text-anchor="{anchor}">{text}</text>'
+    return f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{color}" text-anchor="{anchor}">{tr(text)}</text>'
 
 
 def chip(x: float, y: float, w: float, h: float, icon: str, text: str, uid: str, mark: str | None = None, icon_scale: float = 0.7) -> str:
@@ -421,13 +507,22 @@ def fig_failclosed() -> str:
     return svg(1180, 380, body, u)
 
 
+def _box_label(cx: float, text: str) -> str:
+    """まだ対象外の箱の文字。英語は長いので、12字を超えたら2行にします。"""
+    if LANG != "en":
+        return label(cx, 162, text, 28, WHITE)
+    words = tr(text).split(" ")
+    if len(" ".join(words)) <= 12:
+        return label(cx, 164, " ".join(words), 32, WHITE)
+    mid = (len(words) + 1) // 2
+    return label(cx, 148, " ".join(words[:mid]), 32, WHITE) + label(cx, 190, " ".join(words[mid:]), 32, WHITE)
 def fig_summary() -> str:
     u = "sm"
     body = ""
     body += label(40, 40, "まだ対象外", 28, CYL, 700, "start")
     for i, (t, d) in enumerate([("SCP", 0.3), ("権限境界", 0.8), ("ロールの連鎖", 1.3), ("スタック間の経路", 1.8)]):
         x = 40 + i * 285
-        body += f'<g {fx("up", d)}><rect x="{x}" y="80" width="265" height="150" rx="20" fill="none" stroke="{LINE}" stroke-width="2"/>' + label(x + 132, 162, t, 28, WHITE) + "</g>"
+        body += f'<g {fx("up", d)}><rect x="{x}" y="80" width="265" height="150" rx="20" fill="none" stroke="{LINE}" stroke-width="2"/>' + _box_label(x + 132, t) + "</g>"
     body += f'<g {fx("up", 2.4)}><rect x="250" y="300" width="680" height="68" rx="34" fill="{CYD}"/>' + label(590, 345, "次は ロール連鎖とデータ境界へ", 30, WHITE) + "</g>"
     body += f'<g {fx("fade", 3.0)}><text x="590" y="440" font-family="{MONO}" font-size="28" fill="{CYL}" text-anchor="middle">github.com/mashharuki/proofgate</text></g>'
     return svg(1180, 470, body, u)
@@ -585,14 +680,18 @@ def fig_checks() -> str:
         d = 0.3 + n * 0.5
         body += ill_card(60, y, name, 80, d)
         body += f'<g {fx("fade", d + 0.2)}>' + label(132, y + 10, text, 28, WHITE, 700, "start") + "</g>"
-        body += f'<g {fx("fade", d + 0.5)}><text x="1140" y="{y + 16}" font-size="44" font-weight="700" fill="{WHITE}" text-anchor="end">{number}</text></g>'
+        body += f'<g {fx("fade", d + 0.5)}><text x="1140" y="{y + 16}" font-size="44" font-weight="700" fill="{WHITE}" text-anchor="end">{tr(number)}</text></g>'
     body += f'<line x1="40" y1="374" x2="1140" y2="374" stroke="{LINE}" stroke-width="2"/>'
     body += (
         f'<g {fx("up", 2.6)}>' + label(40, 440, "生成テストが見つけた見逃し", 28, GRAY, 700, "start")
-        + f'<text x="1140" y="446" font-size="56" font-weight="700" text-anchor="end"><tspan fill="{RED}">532件</tspan><tspan fill="{GRAY}" font-size="40"> → </tspan><tspan fill="{GRN}">0件</tspan></text></g>'
+        + f'<text x="1140" y="446" font-size="56" font-weight="700" text-anchor="end"><tspan fill="{RED}">{tr("532件")}</tspan><tspan fill="{GRAY}" font-size="40"> → </tspan><tspan fill="{GRN}">{tr("0件")}</tspan></text></g>'
     )
     body += credit(1180, 496)
     return svg(1180, 496, body, u)
+def _found_text() -> str:
+    if LANG == "en":
+        return f'<tspan fill="{CYL}">14</tspan> found, false alarms<tspan fill="{GRN}"> 0</tspan>'
+    return f'<tspan fill="{CYL}">14件</tspan>を検出、誤検知<tspan fill="{GRN}"> 0</tspan>'
 def fig_bugs() -> str:
     """公開した版の不具合を、検証で見つけて直した3件と、直した後の再実行。"""
     u = "bg"
@@ -612,7 +711,7 @@ def fig_bugs() -> str:
     body += f'<line x1="40" y1="316" x2="1140" y2="316" stroke="{LINE}" stroke-width="2"/>'
     body += (
         f'<g {fx("up", 2.6)}>' + label(40, 378, "1.3.2 で再実行：危険な15変種のうち", 28, GRAY, 700, "start")
-        + f'<text x="1140" y="384" font-size="44" font-weight="700" fill="{WHITE}" text-anchor="end"><tspan fill="{CYL}">14件</tspan>を検出、誤検知<tspan fill="{GRN}"> 0</tspan></text></g>'
+        + f'<text x="1140" y="384" font-size="44" font-weight="700" fill="{WHITE}" text-anchor="end">{_found_text()}</text></g>'
     )
     return svg(1180, 420, body, u)
 FIGURES = {
@@ -663,18 +762,28 @@ def inline_svgs(markdown: str) -> str:
     return re.sub(r"!\[([^\]]*)\]\((images/[^)]+\.svg)\)", repl, markdown)
 
 
-def build() -> None:
+def build_one(lang: str) -> None:
+    set_lang(lang)
     write_svgs()
     OUT.mkdir(exist_ok=True)
     theme = str(ROOT / "theme" / "minorun-dark.css")
-    run(["marp", "--no-stdin", "deck.md", "--pdf", "--theme", theme, "--allow-local-files", "-o", "out/deck.pdf"])
-    anim = ROOT / "out" / "deck-anim.md"
-    anim.write_text(inline_svgs((ROOT / "deck.md").read_text(encoding="utf-8")), encoding="utf-8")
-    run(["marp", "--no-stdin", "out/deck-anim.md", "--html", "--theme", theme, "--allow-local-files", "-o", "out/deck.html"])
-
-
+    suffix = ".en" if lang == "en" else ""
+    source = f"deck{suffix}.md"
+    run(["marp", "--no-stdin", source, "--pdf", "--theme", theme, "--allow-local-files", "-o", f"out/deck{suffix}.pdf"])
+    anim = ROOT / "out" / f"deck-anim{suffix}.md"
+    anim.write_text(inline_svgs((ROOT / source).read_text(encoding="utf-8")), encoding="utf-8")
+    run(["marp", "--no-stdin", f"out/deck-anim{suffix}.md", "--html", "--theme", theme, "--allow-local-files", "-o", f"out/deck{suffix}.html"])
+def build() -> None:
+    build_one("ja")
+    build_one("en")
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "svg":
+    args = sys.argv[1:]
+    if args[:1] == ["svg"]:
+        set_lang("en" if args[1:] == ["en"] else "ja")
         write_svgs()
+    elif args[:1] == ["en"]:
+        build_one("en")
+    elif args[:1] == ["ja"]:
+        build_one("ja")
     else:
         build()
