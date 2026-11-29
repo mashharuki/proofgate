@@ -104,12 +104,12 @@ ProofGate は、人から、ロール、S3 までを、つなげて経路とし�
 
 ## デモ動画の台本（動画を正とする。約94秒、英語の字幕のみ）
 動画 `slides/out/proofgate-kiroween-demo-aligned.mp4` の内容。AWS アカウントは使わない。
-1. 0〜25秒 公開CI（ProofGate 1.3.1、npm から。旧台本は 1.2.0。撮り直しが必要）: 通常の synth は終了コード 0。ProofGate 付きは `PG-IAM-004` で終了コード 1。「余分な権限を消す」と、同じスタックが ProofGate 付きで終了コード 0。
+1. 0〜25秒 公開CI（ProofGate 1.3.2、npm から。旧台本は 1.2.0。撮り直しが必要）: 通常の synth は終了コード 0。ProofGate 付きは `PG-IAM-004` で終了コード 1。「余分な権限を消す」と、同じスタックが ProofGate 付きで終了コード 0。
 2. 25〜40秒 製品の概要: CDK が CloudFormation を作り、ProofGate がモデルを作り、Lean 4 が検査する。
 3. 40〜60秒 新しい CDK アプリ（Kiro IDE で撮影）: `ProofGateValidator` を登録する。IAM ポリシー変数は評価できないので `PG-IAM-003` で止まる。
 4. 55〜65秒 Resource を `reports/demo-reader/*` に絞ると、ローカルの synth が終了コード 0。
 5. 65〜90秒 Kiro で作った過程: D1「S3 アクセスは交差で判定」の仕様（`af9fcdf`）。生成テストの失敗は532件、`?` の修正後に178件、S3 の修正後に0件（`83a357a`、`0bdee5e`、`e11b4b2`）。
-6. 90〜94秒 `github.com/mashharuki/proofgate`、1.3.1（旧台本は 1.2.0）。
+6. 90〜94秒 `github.com/mashharuki/proofgate`、1.3.2（旧台本は 1.2.0）。
 注意: 動画の直しは、1つ目は「余分な権限を消す」（`iam:PassRole` とは言っていない）、2つ目は S3 の Resource を絞ること。台本の `iam:PassRole` 8行削除（`fix.patch`、`pnpm demo:fix`）は動画では使っていない。
 ## 10. まとめ（8秒。スライド8の次、中扉の前に置く）
 旧台本の、46/47・60/91・532件の部分は使わない（スライド8と動画に同じ内容がある）。新しい台本は `slides/narration.md`。以下は旧台本。
