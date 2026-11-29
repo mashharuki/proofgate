@@ -161,7 +161,9 @@ describe("R1: values that stay unsupported", () => {
     // biome-ignore lint/suspicious/noTemplateCurlyInString: CloudFormation Fn::Sub text
     ["Fn::Sub", { "Fn::Sub": "arn:aws:s3:::${Bucket}/*" }, {}],
     ["Fn::If", { "Fn::If": ["C", "a", "b"] }, {}],
-    ["Fn::Select", { "Fn::Select": [0, ["a"]] }, {}],
+    // Changed for the fix of 2026-11-29 (listed for the user's approval): Fn::Select of a literal list, and of a Split, is now read
+    // (tests/select-split.test.ts). A Select of a list that is not readable stays unsupported.
+    ["Fn::Select of a list that is not read", { "Fn::Select": [0, { "Fn::GetAZs": "" }] }, {}],
     ["GetAtt to a name that is not in the template", getAtt("Nothing", "Arn"), {}],
     ["another attribute of a bucket", getAtt("Data", "DomainName"), { Data: bucketNamed }],
     ["another attribute of a role", getAtt("Target", "RoleId"), { Target: roleNamed }],

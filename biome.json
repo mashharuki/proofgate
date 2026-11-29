@@ -11,7 +11,8 @@
       "!!**/.serena",
       "!!**/.kiro",
       "!!**/comparison/cdk-nag/results",
-      "!!**/slides"
+      "!!**/slides",
+      "!!**/.claude"
     ]
   },
   "formatter": {

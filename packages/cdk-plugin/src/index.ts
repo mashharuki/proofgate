@@ -18,6 +18,7 @@ import type {
   PolicyValidationPluginReport,
   PolicyViolationBeta1,
 } from "aws-cdk-lib";
+import { unreadableDetail } from "./detail.js";
 
 /**
  * 未対応構文の理由に付ける、短いヒントです（spec proofgate-real-stack-validation, Task 12）。
@@ -43,13 +44,13 @@ const HINTS: readonly (readonly [string, string])[] = [
 ];
 /** 権限Statementの`Condition`だけに付けるヒントです（信頼ポリシーの理由は別の文です）。 */
 const PERMISSION_CONDITION = "Condition is not supported";
-function withHint(text: string, reason: string): string {
+function withHint(text: string, reason: string, detail?: string): string {
   const hint =
     reason === PERMISSION_CONDITION
       ? "A Condition on a permission statement is not evaluated, so ProofGate cannot tell when the statement applies."
       : HINTS.find(([key]) => reason.includes(key))?.[1];
   if (hint === undefined) return text;
-  return `${text}${text.endsWith(".") ? "" : "."} Hint: ${hint}`;
+  return `${text}${text.endsWith(".") ? "" : "."} Hint: ${hint}${detail === undefined ? "" : ` ${detail}`}`;
 }
 
 /** CDKプラグインの設定です。leanDirectoryはテストや特殊な配置でだけ上書きします。 */
@@ -192,12 +193,22 @@ export class ProofGateValidator implements IPolicyValidationPlugin {
       const extraction = extractStack(template);
       // 未対応構文は安全扱いせず、元のJSON pathをCDKレポートへ残します。
       for (const finding of extraction.unsupported) {
+        // 「Action and Resource must be literal...」には、どちらが、どの関数が読めないかを足します（ヒントの後ろ。判定は変えません）。
+        // For "Action and Resource must be literal...", say which one and which function is not read (after the hint).
+        const detail = finding.reason.includes("must be literal strings")
+          ? unreadableDetail(template, finding.sourcePath)
+          : undefined;
         violations.push({
           ruleName: "PG-IAM-003",
-          description: withHint(`Unsupported IAM syntax: ${finding.reason}`, finding.reason),
+          description: withHint(
+            `Unsupported IAM syntax: ${finding.reason}`,
+            finding.reason,
+            detail,
+          ),
           fix: withHint(
             "Replace the unsupported IAM construct with literal Action/Resource values, or extend ProofGate before deployment.",
             finding.reason,
+            detail,
           ),
           violatingResources: [
             {
