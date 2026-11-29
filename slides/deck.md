@@ -135,6 +135,15 @@ synthで止める、権限昇格の道
 <!-- _class: image-full -->
 <!-- _header: 検証 -->
 
+# 検証は、4つの物差しで確かめた
+
+![w:1180](images/s13-checks.svg)
+
+---
+
+<!-- _class: image-full -->
+<!-- _header: 検証 -->
+
 # 公開されている91の昇格経路で試した
 
 ![w:1100](images/s9-verify.svg)
@@ -176,15 +185,6 @@ synthで止める、権限昇格の道
 <p class="lead">読めない書き方は、モデルに入れず PG-IAM-003 で止めます。</p>
 
 ![w:1180](images/s12-model.svg)
-
----
-
-<!-- _class: image-full -->
-<!-- _header: 補足 -->
-
-# 検証は、4つの物差しで確かめた
-
-![w:1180](images/s13-checks.svg)
 
 ---
 
