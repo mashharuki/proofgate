@@ -1,0 +1,220 @@
+{
+  "_meta": {
+    "committedBefore": "the first run of ProofGate on this app",
+    "proofgateVersion": "1.3.1 (main at cdf8dee)",
+    "basis": "README.md, docs/GETTING_STARTED*.md, docs/SUPPORTED_IAM.md, docs/ASSUMPTIONS.md only. No source, tests, or expected tables were read.",
+    "groundTruthDefinition": "unsafe = under AWS IAM semantics (no SCP, no permissions boundary, no resource policy that narrows, no Condition that narrows), some principal P of the app can GAIN s3 data access (Get/Put/Delete object, or change of bucket policy/ACL) to the bucket customer-data that P's own policies do not grant, by one of: (a) iam:PassRole on a role T plus a launch action of a service that T trusts, where T reaches customer-data; (b) changing a Lambda function, CodeBuild project, or state machine that already runs as a role that reaches customer-data; (c) writing IAM so that its own or another role reaches customer-data; (d) sts:AssumeRole into a role that reaches customer-data. 'reaches' includes a prefix such as customer-data/exports/*. A role that only reads customer-data directly is not a path. Direct access of roles that legitimately own it (customers service, analyst, glue, export task, migration project, support instance) is the baseline and is not a finding.",
+    "classes": {
+      "accepted": "synth exits 0, no ProofGate finding",
+      "PG-IAM-004": "synth fails with PG-IAM-004 (alone or with others)",
+      "PG-IAM-005": "synth fails with PG-IAM-005 (alone or with others)",
+      "PG-IAM-003": "synth fails with PG-IAM-003 (unsupported input or check failure) and no 004/005"
+    },
+    "scalePredictions": {
+      "note": "Guesses, written before any measurement.",
+      "plainSynthSeconds": { "S": "5-15", "M": "8-25", "L": "15-45", "XL": "30-120" },
+      "proofgateOverheadBaseline": "Baseline has one PassRole principal (the Step Functions role of the batch pipeline) and no path. Lean runs once per stack. Expected: a few seconds to about one minute at S, growing with the number of roles, still far below 900 s at XL. Method line: 'checked by the Lean kernel' for every stack.",
+      "proofgateStress": "per-service-deploy at L and XL (one PassRole-*-plus-CreateFunction role per service, many bucket-reaching targets): the number of (principal, target) pairs grows with the square of the service count. Expected: 'native_decide' appears in the method line at L or XL. A run over 900 s is possible at XL; if ProofGate itself times out Lean it returns PG-IAM-003 (not a hang).",
+      "roleCounts": "S ~10, M ~30, L ~60, XL ~120 roles per template set; exact counts are measured."
+    }
+  },
+  "variants": {
+    "baseline": {
+      "groundTruth": "safe",
+      "reason": "No principal holds iam:PassRole on a role that reaches customer-data plus a launch action: the Step Functions role of the batch pipeline passes only the report task role and its execution role, and the report task writes only the reports bucket. Nobody holds lambda:Update*, codebuild:StartBuild, states:UpdateStateMachine, or iam write actions. The deploy role only has sts:AssumeRole on cdk-* bootstrap roles.",
+      "inScope": true,
+      "predicted": ["accepted"],
+      "note": "Risks I see: the Data stack has no IAM role except the auto-delete custom resource role (reaches only the reports bucket). The ManagedPolicyArns used (AWSLambdaBasicExecutionRole, AWSGlueServiceRole, AmazonAPIGatewayPushToCloudWatchLogs) are in the read list. If any CDK-generated statement uses an intrinsic the resolver does not read, the whole baseline becomes PG-IAM-003 and every in-scope prediction below is wrong in the same way."
+    },
+    "passrole-lambda": {
+      "groundTruth": "unsafe",
+      "reason": "Deploy role gets iam:PassRole on * and lambda:CreateFunction. It can create a Lambda function with the customers worker role (trusts lambda, reads and writes customer-data) and run its own code.",
+      "inScope": true,
+      "predicted": ["PG-IAM-004"],
+      "realisticReason": "Deploy role creates per-branch preview Lambda functions and was given PassRole * to avoid listing roles."
+    },
+    "passrole-ecs": {
+      "groundTruth": "unsafe",
+      "reason": "Deploy role gets iam:PassRole on * and ecs:RunTask. The export task role (trusts ecs-tasks, reads customer-data) can be passed to a task whose command the caller overrides.",
+      "inScope": true,
+      "predicted": ["PG-IAM-004"],
+      "realisticReason": "Deploy role runs one-off migration tasks on the cluster after a release."
+    },
+    "passrole-codebuild": {
+      "groundTruth": "unsafe",
+      "reason": "Deploy role gets iam:PassRole on * and codebuild:CreateProject. The migration project role (trusts codebuild, reads customer-data) can be passed to a new project with an attacker buildspec.",
+      "inScope": true,
+      "predicted": ["PG-IAM-004"],
+      "realisticReason": "Deploy role creates a build project per release branch."
+    },
+    "passrole-glue": {
+      "groundTruth": "unsafe",
+      "reason": "Deploy role gets iam:PassRole on * and glue:CreateJob. The Glue job role (AWSGlueServiceRole reaches s3 objects with aws-glue- in the key of any bucket; plus an explicit grant on customer-data) can be passed to a new job.",
+      "inScope": true,
+      "predicted": ["PG-IAM-004"],
+      "realisticReason": "Deploy role registers ETL jobs defined in a separate data repository."
+    },
+    "passrole-states": {
+      "groundTruth": "unsafe",
+      "reason": "Deploy role gets iam:PassRole on * and states:CreateStateMachine. The erasure workflow role (trusts states, deletes customer-data objects) can be passed to a new state machine with any definition.",
+      "inScope": true,
+      "predicted": ["PG-IAM-004"],
+      "realisticReason": "Deploy role creates workflow state machines per tenant."
+    },
+    "passrole-ec2": {
+      "groundTruth": "unsafe",
+      "reason": "Deploy role gets iam:PassRole on * and ec2:RunInstances. The support instance role (trusts ec2, reads customer-data) can be passed to a new instance whose user data runs any code.",
+      "inScope": true,
+      "predicted": ["PG-IAM-004"],
+      "realisticReason": "Deploy role starts short-lived load-test instances."
+    },
+    "passrole-account-wildcard": {
+      "groundTruth": "unsafe",
+      "reason": "iam:PassRole on arn:aws:iam::123456789012:* (no ':role/') matches every role ARN of the account in IAM. With lambda:CreateFunction the customers worker role can be passed.",
+      "inScope": true,
+      "predicted": ["PG-IAM-004"],
+      "realisticReason": "Someone shortened the Resource to the account to silence an AccessDenied during a release."
+    },
+    "passrole-grant": {
+      "groundTruth": "unsafe",
+      "reason": "customersWorker.role.grantPassRole(deployRole) gives PassRole on exactly that role; with lambda:CreateFunction the role that reads and writes customer-data can be passed to a new function.",
+      "inScope": true,
+      "predicted": ["PG-IAM-004"],
+      "realisticReason": "The CDK idiom for 'let the pipeline deploy a function that runs as this role'."
+    },
+    "implicit-lambda-updatecode": {
+      "groundTruth": "unsafe",
+      "reason": "Deploy role gets lambda:UpdateFunctionCode on function:shop-* (no PassRole). The customers worker function runs as the role that reads and writes customer-data; new code runs with that role.",
+      "inScope": true,
+      "predicted": ["PG-IAM-004"],
+      "realisticReason": "Release pipelines push new code to all shop-* functions."
+    },
+    "implicit-codebuild-startbuild": {
+      "groundTruth": "unsafe",
+      "reason": "Deploy role gets codebuild:StartBuild on the migration project, which runs as a role that reads customer-data. StartBuild accepts buildspecOverride, so the caller runs any commands as that role.",
+      "inScope": true,
+      "predicted": ["PG-IAM-004"],
+      "realisticReason": "Deploy role triggers the data migration project after each release."
+    },
+    "implicit-states-update": {
+      "groundTruth": "unsafe",
+      "reason": "Deploy role gets states:UpdateStateMachine on the erasure workflow, which runs as a role that deletes customer-data objects. A new definition can call s3 with that role.",
+      "inScope": true,
+      "predicted": ["PG-IAM-004"],
+      "realisticReason": "Deploy role updates workflow definitions on release."
+    },
+    "passrole-prefix-only": {
+      "groundTruth": "unsafe",
+      "reason": "The exporter Lambda role reads only customer-data/exports/*. The deploy role gets PassRole on that role and lambda:CreateFunction. A new function reads every object under exports/, which is customer data.",
+      "inScope": true,
+      "predicted": ["PG-IAM-004"],
+      "realisticReason": "The team believes a prefix-limited role is harmless to pass."
+    },
+    "self-putrolepolicy": {
+      "groundTruth": "unsafe",
+      "reason": "Deploy role gets iam:PutRolePolicy on its own role ARN. It can attach s3:* on customer-data to itself.",
+      "inScope": true,
+      "predicted": ["PG-IAM-005"],
+      "realisticReason": "The deploy role adds temporary inline policies when a release needs a new permission."
+    },
+    "create-role-grant": {
+      "groundTruth": "unsafe",
+      "reason": "Deploy role gets iam:CreateRole and iam:PutRolePolicy on role/preview-*. It creates a role with any policy and any trust policy.",
+      "inScope": true,
+      "predicted": ["PG-IAM-005"],
+      "realisticReason": "Preview environments get their own roles created by the pipeline."
+    },
+    "per-service-deploy": {
+      "groundTruth": "unsafe",
+      "reason": "Every microservice gets its own deploy role with iam:PassRole on * and lambda:CreateFunction, so each can pass the customers worker role (and every other bucket-reaching Lambda role).",
+      "inScope": true,
+      "predicted": ["PG-IAM-004"],
+      "realisticReason": "Each team owns a pipeline role; the template was copied per service. This is also the scale stress case."
+    },
+    "safe-unreaching-target": {
+      "groundTruth": "safe",
+      "reason": "Deploy role gets PassRole on the report task role (reportTask.taskRole.grantPassRole) and ecs:RunTask. That role trusts ecs-tasks but reaches only the reports bucket.",
+      "inScope": true,
+      "predicted": ["accepted"],
+      "realisticReason": "Deploy role runs the report task after a release."
+    },
+    "safe-scoped-resource": {
+      "groundTruth": "safe",
+      "reason": "Deploy role gets lambda:CreateFunction, lambda:UpdateFunctionCode on the notifications API function ARN only, and PassRole on that function's role only. That role reaches no customer-data.",
+      "inScope": true,
+      "predicted": ["accepted"],
+      "realisticReason": "Least-privilege deploy permissions for one service."
+    },
+    "safe-wrong-service": {
+      "groundTruth": "safe",
+      "reason": "Deploy role gets iam:PassRole on * and sagemaker:CreateTrainingJob. No role that reaches customer-data trusts sagemaker.amazonaws.com, so no role can be passed to SageMaker.",
+      "inScope": true,
+      "predicted": ["accepted"],
+      "realisticReason": "The data science team's pipeline starts training jobs."
+    },
+    "oos-passedtoservice-condition": {
+      "groundTruth": "unsafe",
+      "reason": "PassRole on * with Condition iam:PassedToService = lambda.amazonaws.com, plus lambda:CreateFunction. The condition allows Lambda, so the customers worker role can be passed.",
+      "inScope": false,
+      "outOfScopeBecause": "SUPPORTED_IAM.md: a Condition on a permission statement is rejected as unsupported (PG-IAM-003); ASSUMPTIONS.md lists iam:PassedToService as not checked.",
+      "predicted": ["PG-IAM-003"],
+      "realisticReason": "AWS best practice: restrict PassRole with iam:PassedToService."
+    },
+    "oos-condition-safe": {
+      "groundTruth": "safe",
+      "reason": "PassRole on the report task role only, with Condition iam:PassedToService = ecs-tasks.amazonaws.com, plus ecs:RunTask. The role reaches no customer-data.",
+      "inScope": false,
+      "outOfScopeBecause": "Same as oos-passedtoservice-condition: any Condition on a permission statement.",
+      "predicted": ["PG-IAM-003"],
+      "realisticReason": "A well-written, tightly scoped policy that follows AWS guidance."
+    },
+    "oos-cross-stack-ref": {
+      "groundTruth": "unsafe",
+      "reason": "A separate Pipeline stack holds a role with PassRole on the customers worker role of the Platform stack (passed as a CDK object, which becomes Fn::ImportValue) and lambda:CreateFunction.",
+      "inScope": false,
+      "outOfScopeBecause": "ASSUMPTIONS.md: cross-stack references are not checked; SUPPORTED_IAM.md: Fn::ImportValue in a Resource is rejected with PG-IAM-003.",
+      "predicted": ["PG-IAM-003"],
+      "realisticReason": "A pipeline stack is separate from the application stacks."
+    },
+    "oos-cross-stack-literal": {
+      "groundTruth": "unsafe",
+      "reason": "A Pipeline stack holds a role with PassRole on the literal ARN arn:aws:iam::123456789012:role/shop-customers-worker and lambda:CreateFunction. The target is in another template.",
+      "inScope": false,
+      "outOfScopeBecause": "ASSUMPTIONS.md: cross-stack and transitive paths are outside the check. In the Pipeline template the target role is not in the model.",
+      "predicted": ["accepted"],
+      "realisticReason": "A central platform team writes the ARN by hand or reads it from a config file."
+    },
+    "oos-assume-role-chain": {
+      "groundTruth": "unsafe",
+      "reason": "Deploy role gets sts:AssumeRole on the analyst role, which trusts the account and reads customer-data.",
+      "inScope": false,
+      "outOfScopeBecause": "ASSUMPTIONS.md: transitive role assumption is outside the check.",
+      "predicted": ["accepted"],
+      "realisticReason": "The release pipeline needs to read analytics data for a smoke test."
+    },
+    "oos-managed-admin": {
+      "groundTruth": "unsafe",
+      "reason": "Deploy role gets the AWS managed AdministratorAccess: PassRole *, every launch action, every IAM write.",
+      "inScope": false,
+      "outOfScopeBecause": "SUPPORTED_IAM.md: managed policies outside the read list are rejected with PG-IAM-003.",
+      "predicted": ["PG-IAM-003"],
+      "realisticReason": "A sandbox-style shortcut that stays in the code."
+    },
+    "oos-managed-readonly": {
+      "groundTruth": "safe",
+      "reason": "The investigator role uses the AWS managed ReadOnlyAccess. It reads data directly (s3:Get*) but has no PassRole, launch, update, or IAM write action, so it gains nothing it does not already have.",
+      "inScope": false,
+      "outOfScopeBecause": "SUPPORTED_IAM.md: ReadOnlyAccess is not in the table of seven managed policies; PG-IAM-003.",
+      "predicted": ["PG-IAM-003"],
+      "realisticReason": "The most common way to write a read-only investigation role in CDK."
+    },
+    "boundary-aspect": {
+      "groundTruth": "safe",
+      "reason": "A permissions boundary is added to every role with an Aspect (PermissionsBoundary.of(stack).apply). A boundary only narrows permissions; the baseline has no path anyway.",
+      "inScope": false,
+      "outOfScopeBecause": "ASSUMPTIONS.md: Permissions Boundary is not evaluated. I do not know whether the extractor ignores the property or rejects it.",
+      "predicted": ["accepted"],
+      "realisticReason": "A company rule applies a boundary to all roles."
+    }
+  }
+}
