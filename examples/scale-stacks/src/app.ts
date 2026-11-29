@@ -22,10 +22,12 @@ if (!(scale in SCALES))
   throw new Error(`unknown scale ${scale}; use ${Object.keys(SCALES).join("|")}`);
 if (!VARIANTS.includes(variant)) throw new Error(`unknown variant ${variant}`);
 
+const batch = String(app.node.tryGetContext("batch") ?? "as-written") as "as-written" | "adapted";
 const env = { account: ACCOUNT, region: REGION };
 new DataStack(app, "ShopData", { env });
 const platform = new PlatformStack(app, "ShopPlatform", {
   env,
+  batch,
   permissionsBoundary:
     variant === "boundary-aspect" ? PermissionsBoundary.fromName("shop-boundary") : undefined,
 });

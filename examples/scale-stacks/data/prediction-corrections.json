@@ -1,0 +1,14 @@
+{
+  "_meta": "predictions.json is not edited. This file records predictions that turned out to be wrong in the setup, with the reason and evidence. Written after the measurement.",
+  "corrections": [
+    {
+      "variant": "per-service-deploy",
+      "field": "inScope (and therefore predicted) at scales S and M",
+      "was": { "inScope": true, "predicted": ["PG-IAM-004"] },
+      "correctInScope": false,
+      "reason": "My own app layout puts the generated services in extra stacks (ShopServices1..n). The per-service deploy roles live in those templates. At S and M none of the services in that stack reads customer-data (every fourth one does: svc04, svc08, ...), so no bucket-reaching role is in the same template as the deploy roles. The roles that can be passed (customers worker, exporter) are in ShopPlatform. ProofGate checks one template at a time, so the path crosses a template boundary, which docs/ASSUMPTIONS.md lists as outside the check ('スタック間参照'). The ground truth (unsafe) is unchanged: IAM allows the pass.",
+      "evidence": "results.json: adapted/S/per-service-deploy and adapted/M/per-service-deploy accepted; adapted/L and adapted/XL detected PG-IAM-004 (svc04 etc. are in the same stack as the deploy roles).",
+      "note": "I wrote the prediction before I had noticed that my own stack split moves the roles into another template."
+    }
+  ]
+}

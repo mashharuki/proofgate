@@ -30,7 +30,10 @@ import type { Construct } from "constructs";
 import { ACCOUNT, PROTECTED_BUCKET } from "./config.js";
 import { Microservice } from "./microservice.js";
 
-export interface PlatformProps extends StackProps {}
+export interface PlatformProps extends StackProps {
+  /** 'adapted': the batch state machine only starts the Glue job (no EcsRunTask). See REPORT.md. */
+  readonly batch?: "as-written" | "adapted";
+}
 
 /** Handles that the variants use to change one thing. */
 export interface PlatformHandles {
@@ -123,7 +126,9 @@ export class PlatformStack extends Stack {
       integrationPattern: IntegrationPattern.RUN_JOB,
     });
     new StateMachine(this, "BatchPipeline", {
-      definitionBody: DefinitionBody.fromChainable(etl.next(render)),
+      definitionBody: DefinitionBody.fromChainable(
+        props.batch === "adapted" ? etl : etl.next(render),
+      ),
       timeout: Duration.hours(2),
     });
     const erasure = new StateMachine(this, "ErasureWorkflow", {
