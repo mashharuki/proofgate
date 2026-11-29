@@ -47,9 +47,9 @@ The Part 2 task (`trial-part2.md`) is given after Part 1 is finished.
 
 ## 3. Before the session (the observer, by the day before)
 
-- [ ] `main` is at 1.3.1 (`packages/cdk-plugin/package.json`).
+- [ ] `main` is at 1.3.2 (`packages/cdk-plugin/package.json`).
 - [ ] With a GitHub account that is not yours, "Create codespace on main" works. The repository is public; as I understand GitHub's behavior (not tested here), a person without write access gets a fork in their own account when they create a codespace. Check once that the guide works in a forked codespace. If it does not, the participant starts at sections 1 and 2 of the guide on their own machine (the setup time is longer).
-- [ ] In a new codespace, step 2 of `node scripts/demo-fix.mjs --app-dir ~/proofgate-npm-demo` prints `ProofGate version in the CDK report: 1.3.1`.
+- [ ] In a new codespace, step 2 of `node scripts/demo-fix.mjs --app-dir ~/proofgate-npm-demo` prints `ProofGate version in the CDK report: 1.3.2`.
 - [ ] Two sheets (`trial-sheet.md`) and a clock for the start and end times.
 - [ ] The table of reference solutions of `trial-part2.md` at hand (not shown to the participant).
 - [ ] A test of the screen share.
