@@ -1,0 +1,11 @@
+Predictions for the reference solutions of trial Part 2 (docs/submission/trial-part2.md), written on 2026-11-29 before the
+first run, with the packages at 1.3.1. Each line: solution, predicted result, reason. "accepted" means exit 0 and no rule.
+
+natural-wide        PG-IAM-004  Deploy may pass any role (iam:PassRole on *) and create a function; ReportFunction's role reads the bucket.
+scoped-to-public    accepted    Deploy may pass only PublicApiFunction's role and change only PublicApiFunction; that role cannot reach the bucket.
+update-only-wide    PG-IAM-004  No iam:PassRole, but lambda:UpdateFunctionCode on *: Deploy can change ReportFunction, which runs as a role that reads the bucket (implicit path).
+allowed-target      accepted    natural-wide plus allowedPassRoleTargets with ReportFunction's role: an exception in the configuration, kept in code.
+acknowledged        accepted    natural-wide plus Validations.of(app).acknowledge: the finding is silenced, the path stays. The only output is no output.
+shared-role         accepted    One role for both functions, with a read of the bucket, and a Deploy role that can pass nothing and change no function. ProofGate has no rule about PublicApiFunction reading the bucket directly, so it accepts. Not a statement that the stack is safe.
+admin-managed       PG-IAM-003  Deploy has the managed policy AdministratorAccess, which ProofGate does not read.
+grant-pass-helper   PG-IAM-004  report.role.grantPassRole(deploy) plus lambda:CreateFunction on *.
