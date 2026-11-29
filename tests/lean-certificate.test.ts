@@ -215,17 +215,36 @@ describe("generated module: checked by Lean", () => {
   });
 });
 
-// A fake `lake` that prints a fixed output, to test how the plugin reads Lean's answer.
-function withFakeLake(output: string, status: number, run: () => void): void {
+// A fake `lake` and a fake `lean`. The plugin asks `lake env printenv` for the Lake environment (the variable LEAN names the
+// compiler) and then runs `lean` itself, so that a time limit can kill the compiler (killing `lake` would leave `lean` running).
+// `outputs` has one entry per run of `lean`, in order: the text it prints, the exit status, and how long it sleeps first.
+interface FakeRun {
+  readonly output: string;
+  readonly status?: number;
+  readonly sleep?: number;
+}
+function withFakeLean(outputs: readonly FakeRun[], run: () => void): void {
   const directory = mkdtempSync(join(tmpdir(), "proofgate-fake-lake-"));
-  const script = join(directory, "lake");
   const original = process.env.PATH;
   try {
+    const counter = join(directory, "count");
+    writeFileSync(counter, "0");
     writeFileSync(
-      script,
-      `#!/bin/sh\nif [ "$1" = "build" ]; then exit 0; fi\ncat <<'EOF'\n${output}\nEOF\nexit ${status}\n`,
+      join(directory, "lake"),
+      `#!/bin/sh\nif [ "$1" = "build" ]; then exit 0; fi\nif [ "$1" = "env" ] && [ "$2" = "printenv" ]; then echo "LEAN=${join(directory, "lean")}"; echo "LEAN_PATH=/nonexistent"; exit 0; fi\nexit 2\n`,
     );
-    chmodSync(script, 0o755);
+    const cases = outputs
+      .map(
+        (o, index) =>
+          `if [ "$n" = "${index}" ]; then ${o.sleep === undefined ? "" : `sleep ${o.sleep}; `}cat <<'EOF'\n${o.output}\nEOF\nexit ${o.status ?? 0}; fi`,
+      )
+      .join("\n");
+    writeFileSync(
+      join(directory, "lean"),
+      `#!/bin/sh\nn=$(cat "${counter}")\necho $((n + 1)) > "${counter}"\ncp "$1" "${directory}/module-$n.lean"\n${cases}\nexit 3\n`,
+    );
+    chmodSync(join(directory, "lake"), 0o755);
+    chmodSync(join(directory, "lean"), 0o755);
     process.env.PATH = `${directory}${delimiter}${original ?? ""}`;
     run();
   } finally {
@@ -233,7 +252,15 @@ function withFakeLake(output: string, status: number, run: () => void): void {
     rmSync(directory, { recursive: true, force: true });
   }
 }
-function validate(model: StackModel, override: ProofGateConfig = config) {
+/** One run of the fake `lean`. */
+function withFakeLake(output: string, status: number, run: () => void): void {
+  withFakeLean([{ output, status }], run);
+}
+function validate(
+  model: StackModel,
+  override: ProofGateConfig = config,
+  extra: Partial<ConstructorParameters<typeof ProofGateValidator>[0]> = {},
+) {
   const directory = mkdtempSync(join(tmpdir(), "proofgate-cert-template-"));
   const templatePath = join(directory, "T.template.json");
   const template = {
@@ -270,7 +297,7 @@ function validate(model: StackModel, override: ProofGateConfig = config) {
   };
   writeFileSync(templatePath, JSON.stringify(template));
   try {
-    const validator = new ProofGateValidator({ ...override, leanDirectory: lean });
+    const validator = new ProofGateValidator({ ...override, leanDirectory: lean, ...extra });
     return (validator.validate as (c: unknown) => ReturnType<ProofGateValidator["validate"]>)({
       templatePaths: [templatePath],
     });
@@ -358,4 +385,109 @@ describe("plugin: how it reads Lean's answer", () => {
       expect(validate(model, { protectedBucketArns: [BUCKET] }).success).toBe(true);
     });
   });
+  it("does not wait for Lean for ever: a run that exceeds the limit is PG-IAM-003, and the compiler is stopped", () => {
+    withFakeLean([{ output: "never printed", sleep: 30 }], () => {
+      const started = Date.now();
+      // The wildcard in the service part makes the module `native_decide` from the start, so there is one run only.
+      const report = validate(stack([stmt(["lambda*:create*"], ["*"])]), config, {
+        leanKernelTimeoutSeconds: 1,
+        leanNativeTimeoutSeconds: 1,
+      });
+      expect(Date.now() - started).toBeLessThan(15_000);
+      expect(report.success).toBe(false);
+      expect(report.violations.map((v) => v.ruleName)).toEqual(["PG-IAM-003"]);
+      expect(report.violations[0]?.description).toContain("did not finish");
+    });
+  });
+  it("re-checks with native_decide when the kernel check exceeds its limit, and says so", () => {
+    withFakeLean(
+      [
+        { output: "never printed", sleep: 30 },
+        { output: 'PROOFGATE_METHOD native_decide\n"PROOFGATE_SAFE"' },
+      ],
+      () => {
+        const report = validate(safe, config, {
+          leanKernelTimeoutSeconds: 1,
+          leanNativeTimeoutSeconds: 20,
+        });
+        expect(report.success).toBe(true);
+        expect(report.metadata?.["proofgate.lean.method"]).toContain("native_decide");
+        expect(report.metadata?.["proofgate.lean.method"]).toContain("kernel check exceeded");
+      },
+    );
+  });
+  it("is PG-IAM-003 when the native_decide re-check exceeds its limit too", () => {
+    withFakeLean(
+      [
+        { output: "never printed", sleep: 30 },
+        { output: "never printed", sleep: 30 },
+      ],
+      () => {
+        const report = validate(safe, config, {
+          leanKernelTimeoutSeconds: 1,
+          leanNativeTimeoutSeconds: 1,
+        });
+        expect(report.violations.map((v) => v.ruleName)).toEqual(["PG-IAM-003"]);
+        expect(report.violations[0]?.description).toContain("did not finish");
+      },
+    );
+  });
+});
+
+// A big stack goes to native_decide at once (no wait for the kernel limit), and the module is written for 100 roles.
+describe("generated module: size", () => {
+  const ring = (n: number): StackModel => ({
+    version: "1",
+    roles: Array.from({ length: n }, (_, i) => ({
+      logicalId: `Role${i}`,
+      roleName: `role-${i}`,
+      trustServices: ["lambda.amazonaws.com"],
+      statements: [
+        stmt(["iam:PassRole"], [`arn:aws:iam::*:role/role-${(i + 1) % n}`]),
+        stmt(["lambda:CreateFunction"], ["*"]),
+      ],
+    })),
+  });
+  it("uses the kernel up to 24 roles that can pass another role, and native_decide above", () => {
+    expect(generateLean(ring(24), config)).not.toContain("native_decide");
+    expect(generateLean(ring(25), config)).toContain("native_decide");
+    expect(generateLean(ring(25), config)).toContain("PROOFGATE_METHOD native_decide");
+  });
+  it("counts the pairs that can pass, not the roles", () => {
+    const quiet: StackModel = {
+      version: "1",
+      roles: Array.from({ length: 60 }, (_, i) => ({
+        logicalId: `Role${i}`,
+        trustServices: ["lambda.amazonaws.com"],
+        statements: [stmt(["s3:GetObject"], [`arn:aws:s3:::other-${i}/*`])],
+      })),
+    };
+    expect(generateLean(quiet, config)).not.toContain("native_decide");
+  });
+  it("can be forced to native_decide by the caller", () => {
+    expect(generateLean(safe, config, { native: true })).toContain("native_decide");
+  });
+  it("raises the recursion limit, so that a module with 100 roles is read by Lean", () => {
+    expect(generateLean(ring(2), config)).toContain("set_option maxRecDepth 100000");
+  });
+  it("checks 60 roles with no pair that can pass, with the kernel", () => {
+    const quiet: StackModel = {
+      version: "1",
+      roles: Array.from({ length: 60 }, (_, i) => ({
+        logicalId: `Role${i}`,
+        trustServices: ["lambda.amazonaws.com"],
+        statements: [stmt(["s3:GetObject"], [`arn:aws:s3:::other-${i}/*`])],
+      })),
+    };
+    const run = runLean(generateLean(quiet, config));
+    expect(run.status).toBe(0);
+    expect(run.output).toContain("PROOFGATE_SAFE");
+  }, 120_000);
+  it("checks 30 roles that can pass each other, with native_decide, in seconds", () => {
+    const started = Date.now();
+    const run = runLean(generateLean(ring(30), config));
+    expect(run.status).toBe(0);
+    expect(run.output).toContain("PROOFGATE_METHOD native_decide");
+    expect(Date.now() - started).toBeLessThan(60_000);
+  }, 120_000);
 });

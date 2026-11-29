@@ -749,6 +749,30 @@ function scansWholeLaunchTable(pattern: string): boolean {
   const wild = pattern.search(/[*?]/);
   return colon < 0 || (wild >= 0 && wild < colon);
 }
+/**
+ * 渡せる組（主体Pが、対象Tのロールを`iam:PassRole`で渡せる。P≠Tで、Tは除外されていない）の数がこの値を超えると、カーネルでの
+ * `findings`の評価が急に遅くなります。同じ形の合成モデルで測ると、渡せる組が20で約14秒、25で約28秒、40で約189秒、50で900秒
+ * でも終わりませんでした（渡せる組がないと、ロール100個でも30秒）。超えるモデルは、最初から`native_decide`にします。
+ * 方法は出力に表示します。値は測定に基づく目安で、プラグインの時間制限が最後の安全網です。
+ * Above this number of passable pairs (P can pass the role of T; P is not T; T is not exempt) the kernel evaluation of
+ * `findings` becomes slow very quickly: with the same shape of synthetic model, about 14 s for 20 pairs, 28 s for 25, 189 s
+ * for 40, and not finished after 900 s for 50 (with no passable pair, 100 roles took 30 s). Such a model uses `native_decide`
+ * from the start, and the method is shown in the output. The number is a rule of thumb from measurements; the time limit of
+ * the plugin is the safety net.
+ */
+const KERNEL_PASSABLE_PAIR_LIMIT = 24;
+function passablePairCount(model: StackModel, config: ProofGateConfig): number {
+  let count = 0;
+  for (const principal of model.roles) {
+    for (const target of model.roles) {
+      if (principal.logicalId === target.logicalId) continue;
+      if (config.allowedPassRoleTargets?.includes(target.logicalId)) continue;
+      if (principal.statements.some((statement) => allowsPassRoleTarget(statement, target)))
+        count++;
+    }
+  }
+  return count;
+}
 /** Leanのモデルに書く保護バケットのARNです（正規化して、重複を除く）。 The protected bucket ARNs of the Lean model, normalized and unique. */
 const leanBuckets = (config: ProofGateConfig): string[] => [
   ...new Set(config.protectedBucketArns.map(normalizeBucket)),
@@ -821,7 +845,11 @@ function leanRole(role: RoleModel, reachResources: (resource: string) => string)
  * The paths without `iam:PassRole` and the IAM-writing paths keep their Boolean rows. The `#eval` markers let the plugin
  * tell a false theorem from a failure to run and print both lists; the theorems are the evidence.
  */
-export function generateLean(model: StackModel, config: ProofGateConfig): string {
+export function generateLean(
+  model: StackModel,
+  config: ProofGateConfig,
+  options?: { readonly native?: boolean },
+): string {
   // 保護バケットのARNにワイルドカードがあると、評価器はResourceの`_generated_<ID>`を`*`として読みます（到達の判定だけ）。
   // すべての保護バケットがそうなら、到達用のStatementの列（`reach`）に反映します。混ざっていて、変わるResourceがあるときは、
   // Leanのモデルに1つの`reach`では書けないため、例外にします（プラグインがPG-IAM-003にします）。
@@ -848,11 +876,15 @@ export function generateLean(model: StackModel, config: ProofGateConfig): string
   const expected = leanExpectedFindings(model, config);
   const leanModel = `⟨[\n${model.roles.map((role) => leanRole(role, reachResources)).join(",\n")}\n  ], [${buckets.map(leanString).join(", ")}], [${(config.allowedPassRoleTargets ?? []).map(leanString).join(", ")}]⟩`;
   const expectedList = `[${expected.map((triple) => `(${triple.map(leanString).join(", ")})`).join(", ")}]`;
-  const native = model.roles.some((role) =>
-    role.statements.some(
-      (statement) => statement.effect === "Allow" && statement.actions.some(scansWholeLaunchTable),
-    ),
-  );
+  const native =
+    options?.native === true ||
+    model.roles.some((role) =>
+      role.statements.some(
+        (statement) =>
+          statement.effect === "Allow" && statement.actions.some(scansWholeLaunchTable),
+      ),
+    ) ||
+    passablePairCount(model, config) > KERNEL_PASSABLE_PAIR_LIMIT;
   const method = native ? "native_decide" : "kernel";
   const tactic = native ? "native_decide" : "decide +kernel";
   const implicit = implicitCandidates(model, config);
@@ -878,6 +910,10 @@ export function generateLean(model: StackModel, config: ProofGateConfig): string
     "import ProofGate.Eval",
     "",
     "open ProofGate.Spec ProofGate.Glob ProofGate.Eval",
+    "",
+    // The list of rows of the two Boolean shapes has one row per pair of roles; with the default limit Lean cannot read about
+    // 50 roles ("maximum recursion depth"; 1.2.0 had the same limit). Raising the limit does not change what is checked.
+    "set_option maxRecDepth 100000",
     "",
     `def generatedModel : Model := ${leanModel}`,
     "",
