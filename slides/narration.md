@@ -3,7 +3,7 @@
 
 前提 / Assumptions
 - 3分以内の1本にする。スライド約81秒 + 動画 93.6秒 = 約175秒（余裕 約5秒）。検証の4つの物差しのスライド（7a、8秒）を足したため、余裕が減った。
-- スライド2を削除し、順序は 1, 3〜8, 10, 9, 動画 とする（提案。承認待ち。`deck.md` はまだ直していない）。
+- 順序（2026-11-29 に確定）: 冒頭に動画の撮り直し部分の約16秒（問いと、止まるところ）を置き、次に表紙、スライド（課題から中扉まで）、動画の残り（90秒でカット）、終わりカード（1.3.2）。全体の時間表は `docs/submission/video-script.md`。
 - 英語の語数は、1秒あたり約2.3語までに抑えた（合成音声の標準速度で、聞き取りやすい速さ）。
 - 動画の部分は、画面の字幕をそのままナレーションにする（すでに短く平易な英語）。
 - 「Lean が証明する」とは言わない。`iam:PassRole` の経路では、Lean がモデルから検出結果を計算し、TypeScript の結果と照合する。ほかの2形（既存リソースの書き換え、PG-IAM-005）では、TypeScript が出した真偽値を Lean が検査する（`docs/ASSUMPTIONS.md`、`docs/PROOFS.md`）。モデルを作るのは TypeScript なので、「Lean が独立に安全を証明する」とも言わない。
@@ -81,21 +81,21 @@
 | 15〜20秒 | PG-IAM-004 stops synthesis before the change can ship. | 8 |
 | 20〜25秒 | With ProofGate still enabled, synthesis succeeds. | 7 |
 | 25〜35秒 | ProofGate is an AWS CDK validation plugin for platform and security engineers. | 12 |
-| 35〜40秒 | For role-passing paths, Lean computes the findings from the model. | 10 |
+| 35〜40秒 | It checks a model of the synthesized template with Lean and reports findings during synthesis. | 15 |
 | 40〜45秒 | （字幕なし。コード画面。無音か、短い説明を足す） | |
 | 45〜50秒 | This policy uses a variable that ProofGate cannot evaluate. | 10 |
 | 50〜55秒 | PG-IAM-003 blocks synthesis when that input is unsupported. | 8 |
 | 55〜60秒 | In a local rerun, we restrict the policy to one demo folder. | 12 |
 | 60〜65秒 | With ProofGate enabled, synthesis exits with code zero. | 9 |
 | 65〜70秒 | In Kiro IDE, we used the AWS Documentation MCP to study the rules. | 13 |
-| 70〜75秒 | Then we specified a missed case: access to part of a bucket. | 12 |
+| 70〜75秒 | Then we wrote a spec for a case we had missed: access to part of a bucket. | 16 |
 | 75〜80秒 | The generated test suite started with 532 missed-path failures. | 10 |
 | 80〜85秒 | After fixing the question-mark wildcard, 178 failures remained. | 9 |
-| 85〜90秒 | Fixing the bucket-prefix count brought that to zero. | 8 |
-| 90〜94秒 | ProofGate 1.3.2 is on npm and GitHub. | 7 |
+| 85〜90秒 | Fixing how we counted access to part of a bucket brought that to zero. | 14 |
+| 90〜94秒 | （カットする。終わりカードに置き換える: ProofGate 1.3.2 is on npm and GitHub.） | 0 |
 
-- 字幕の行ごとの語数と速度は `docs/submission/video-script.md` の表にある。2.3語/秒を超える行は、動画の3行（55〜60秒、65〜70秒、70〜75秒）と、まとめ・中扉の2行。超え方は最大0.3語/秒。
-- 最後の行は、スライド6と重ならないように、リンクと版の紹介に変えた（1.3.2）。
+- 字幕は動画に焼き込まれていて変えられない（2026-11-29）。字幕の行は、そのまま読む。速い行（35〜40秒、70〜75秒、85〜90秒）は、最後のフレームを止めて延ばす（合計約4秒）。行ごとの語数と速度は `docs/submission/video-script.md` の表にある。
+- 最後の字幕（90〜94秒、Lean の説明）は、スライドと重なるのでカットし、終わりカード（版とリンク、4秒）に置き換える。
 - 動画の字幕の2つ目の画面（5〜10秒）は、動画の画面の見出しと合わせて、CI の結果を見せる時間。
 
 ## C. 英語を作るときの決まり
