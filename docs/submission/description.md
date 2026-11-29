@@ -71,6 +71,7 @@ On the same stack, cdk-nag 3.1.0 (`AwsSolutionsChecks`) reports three wildcard f
 
 ## Try it
 
+- Site: https://mashharuki.github.io/proofgate/ (overview and quick start).
 - Guide: [`docs/GETTING_STARTED.en.md`](../GETTING_STARTED.en.md), with a GitHub Codespace, a local run, or the CI log.
 - npm: `@proofgate-cdk/cdk-plugin` 1.3.2.
 - License: Apache-2.0.
