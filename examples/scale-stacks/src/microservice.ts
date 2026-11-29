@@ -4,7 +4,7 @@ import { AttributeType, BillingMode, Table } from "aws-cdk-lib/aws-dynamodb";
 import { Rule, Schedule } from "aws-cdk-lib/aws-events";
 import { LambdaFunction as LambdaTarget } from "aws-cdk-lib/aws-events-targets";
 import { ManagedPolicy, Role, ServicePrincipal } from "aws-cdk-lib/aws-iam";
-import { Code, Function as LambdaFn, type IFunction, Runtime } from "aws-cdk-lib/aws-lambda";
+import { Code, type IFunction, Function as LambdaFn, Runtime } from "aws-cdk-lib/aws-lambda";
 import { SqsEventSource } from "aws-cdk-lib/aws-lambda-event-sources";
 import { RetentionDays } from "aws-cdk-lib/aws-logs";
 import type { IBucket } from "aws-cdk-lib/aws-s3";
@@ -50,7 +50,9 @@ export class Microservice extends Construct {
       ? new Role(this, "WorkerRole", {
           roleName: props.workerRoleName,
           assumedBy: new ServicePrincipal("lambda.amazonaws.com"),
-          managedPolicies: [ManagedPolicy.fromAwsManagedPolicyName("service-role/AWSLambdaBasicExecutionRole")],
+          managedPolicies: [
+            ManagedPolicy.fromAwsManagedPolicyName("service-role/AWSLambdaBasicExecutionRole"),
+          ],
         })
       : undefined;
     this.worker = fn("Worker", workerRole);

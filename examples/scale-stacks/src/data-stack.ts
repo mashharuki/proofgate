@@ -18,8 +18,16 @@ export class DataStack extends Stack {
       versioned: true,
       removalPolicy: RemovalPolicy.RETAIN,
     });
-    new Bucket(this, "Logs", { ...common, bucketName: "shop-logs", removalPolicy: RemovalPolicy.RETAIN });
-    new Bucket(this, "StaticAssets", { ...common, bucketName: "shop-static-assets", removalPolicy: RemovalPolicy.RETAIN });
+    new Bucket(this, "Logs", {
+      ...common,
+      bucketName: "shop-logs",
+      removalPolicy: RemovalPolicy.RETAIN,
+    });
+    new Bucket(this, "StaticAssets", {
+      ...common,
+      bucketName: "shop-static-assets",
+      removalPolicy: RemovalPolicy.RETAIN,
+    });
     new Bucket(this, "Reports", {
       ...common,
       bucketName: "shop-reports",

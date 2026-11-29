@@ -1,4 +1,4 @@
-import { type App, Aspects, PermissionsBoundary } from "aws-cdk-lib";
+import type { App } from "aws-cdk-lib";
 import {
   Effect,
   FederatedPrincipal,
@@ -6,21 +6,26 @@ import {
   PolicyStatement,
   Role,
 } from "aws-cdk-lib/aws-iam";
-import type { Construct } from "constructs";
 import { ACCOUNT, REGION, type Variant } from "./config.js";
 import type { Microservice } from "./microservice.js";
 import { PipelineStack } from "./pipeline-stack.js";
 import type { PlatformHandles, PlatformStack } from "./platform-stack.js";
 
-const allow = (actions: string[], resources: string[], conditions?: Record<string, unknown>): PolicyStatement =>
-  new PolicyStatement({ effect: Effect.ALLOW, actions, resources, conditions });
+const allow = (
+  actions: string[],
+  resources: string[],
+  conditions?: Record<string, unknown>,
+): PolicyStatement => new PolicyStatement({ effect: Effect.ALLOW, actions, resources, conditions });
 
 const PASS_ALL = ["iam:PassRole"];
 const FN_ARN = (name: string): string => `arn:aws:lambda:${REGION}:${ACCOUNT}:function:${name}`;
 
 /** Variants that give the deploy role extra statements. Each comment says why a team would write it. */
 function deployStatements(v: Variant, h: PlatformHandles): PolicyStatement[] {
-  const passAllAnd = (actions: string[]): PolicyStatement[] => [allow(PASS_ALL, ["*"]), allow(actions, ["*"])];
+  const passAllAnd = (actions: string[]): PolicyStatement[] => [
+    allow(PASS_ALL, ["*"]),
+    allow(actions, ["*"]),
+  ];
   switch (v) {
     // Deploy role creates per-branch preview Lambda functions and was given PassRole * to avoid listing roles.
     case "passrole-lambda":
@@ -42,7 +47,10 @@ function deployStatements(v: Variant, h: PlatformHandles): PolicyStatement[] {
       return passAllAnd(["ec2:RunInstances"]);
     // Someone shortened the Resource to the account to silence an AccessDenied during a release.
     case "passrole-account-wildcard":
-      return [allow(PASS_ALL, [`arn:aws:iam::${ACCOUNT}:*`]), allow(["lambda:CreateFunction"], ["*"])];
+      return [
+        allow(PASS_ALL, [`arn:aws:iam::${ACCOUNT}:*`]),
+        allow(["lambda:CreateFunction"], ["*"]),
+      ];
     // Release pipelines push new code to all shop-* functions.
     case "implicit-lambda-updatecode":
       return [allow(["lambda:UpdateFunctionCode"], [FN_ARN("shop-*")])];
@@ -57,7 +65,9 @@ function deployStatements(v: Variant, h: PlatformHandles): PolicyStatement[] {
       return [allow(["iam:PutRolePolicy"], [h.deploy.roleArn])];
     // Preview environments get their own roles created by the pipeline.
     case "create-role-grant":
-      return [allow(["iam:CreateRole", "iam:PutRolePolicy"], [`arn:aws:iam::${ACCOUNT}:role/preview-*`])];
+      return [
+        allow(["iam:CreateRole", "iam:PutRolePolicy"], [`arn:aws:iam::${ACCOUNT}:role/preview-*`]),
+      ];
     // The data science team's pipeline starts training jobs.
     case "safe-wrong-service":
       return passAllAnd(["sagemaker:CreateTrainingJob"]);
@@ -70,7 +80,9 @@ function deployStatements(v: Variant, h: PlatformHandles): PolicyStatement[] {
     // A tightly scoped policy that follows AWS guidance: one role, one service, condition.
     case "oos-condition-safe":
       return [
-        allow(PASS_ALL, [h.reportTask.taskRole.roleArn], { StringEquals: { "iam:PassedToService": "ecs-tasks.amazonaws.com" } }),
+        allow(PASS_ALL, [h.reportTask.taskRole.roleArn], {
+          StringEquals: { "iam:PassedToService": "ecs-tasks.amazonaws.com" },
+        }),
         allow(["ecs:RunTask"], ["*"]),
       ];
     // The release pipeline needs to read analytics data for a smoke test.
@@ -103,7 +115,12 @@ function applyHelpers(v: Variant, h: PlatformHandles): void {
     // Least-privilege deploy permissions for one service.
     case "safe-scoped-resource":
       h.notifications.api.role?.grantPassRole(h.deploy);
-      h.deploy.addToPolicy(allow(["lambda:CreateFunction", "lambda:UpdateFunctionCode"], [h.notifications.api.functionArn]));
+      h.deploy.addToPolicy(
+        allow(
+          ["lambda:CreateFunction", "lambda:UpdateFunctionCode"],
+          [h.notifications.api.functionArn],
+        ),
+      );
       break;
     // The most common way to write a read-only investigation role in CDK.
     case "oos-managed-readonly":
@@ -119,7 +136,9 @@ function applyHelpers(v: Variant, h: PlatformHandles): void {
 }
 
 /** One deploy role per service, copied from a template (each team owns a pipeline role). */
-export function perServiceDeploy(variant: Variant): ((name: string, svc: Microservice) => void) | undefined {
+export function perServiceDeploy(
+  variant: Variant,
+): ((name: string, svc: Microservice) => void) | undefined {
   if (variant !== "per-service-deploy") return undefined;
   return (name, svc) => {
     const role = new Role(svc, "DeployRole", {
@@ -141,16 +160,19 @@ export function applyVariant(app: App, platform: PlatformStack, variant: Variant
 
   // A central platform team keeps the pipeline role in its own stack.
   if (variant === "oos-cross-stack-ref") {
-    new PipelineStack(app, "ShopPipeline", { env: { account: ACCOUNT, region: REGION }, target: h.customers.worker.role as Role });
+    new PipelineStack(app, "ShopPipeline", {
+      env: { account: ACCOUNT, region: REGION },
+      target: h.customers.worker.role as Role,
+    });
   }
   if (variant === "oos-cross-stack-literal") {
-    new PipelineStack(app, "ShopPipeline", { env: { account: ACCOUNT, region: REGION }, target: `arn:aws:iam::${ACCOUNT}:role/shop-customers-worker` });
+    new PipelineStack(app, "ShopPipeline", {
+      env: { account: ACCOUNT, region: REGION },
+      target: `arn:aws:iam::${ACCOUNT}:role/shop-customers-worker`,
+    });
   }
   // A company rule puts a permissions boundary on every role.
   if (variant === "boundary-aspect") {
-    PermissionsBoundary.of(platform as Construct).apply(
-      ManagedPolicy.fromManagedPolicyArn(platform, "Boundary", `arn:aws:iam::${ACCOUNT}:policy/shop-boundary`),
-    );
+    // set in app.ts through the stack's permissionsBoundary property
   }
-  void Aspects;
 }

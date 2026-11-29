@@ -1,6 +1,6 @@
 import { Duration, Stack, type StackProps } from "aws-cdk-lib";
 import { BuildSpec, Project } from "aws-cdk-lib/aws-codebuild";
-import { InstanceType, MachineImage, Instance as Ec2Instance, Vpc } from "aws-cdk-lib/aws-ec2";
+import { Instance as Ec2Instance, InstanceType, MachineImage, Vpc } from "aws-cdk-lib/aws-ec2";
 import { Cluster, ContainerImage, FargateTaskDefinition, LogDrivers } from "aws-cdk-lib/aws-ecs";
 import { CfnJob } from "aws-cdk-lib/aws-glue";
 import {
@@ -14,17 +14,23 @@ import {
 import { Code, Function as LambdaFn, Runtime } from "aws-cdk-lib/aws-lambda";
 import { RetentionDays } from "aws-cdk-lib/aws-logs";
 import { Bucket } from "aws-cdk-lib/aws-s3";
-import { DefinitionBody, IntegrationPattern, JsonPath, StateMachine } from "aws-cdk-lib/aws-stepfunctions";
-import { CallAwsService, EcsFargateLaunchTarget, EcsRunTask, GlueStartJobRun } from "aws-cdk-lib/aws-stepfunctions-tasks";
+import {
+  DefinitionBody,
+  IntegrationPattern,
+  JsonPath,
+  StateMachine,
+} from "aws-cdk-lib/aws-stepfunctions";
+import {
+  CallAwsService,
+  EcsFargateLaunchTarget,
+  EcsRunTask,
+  GlueStartJobRun,
+} from "aws-cdk-lib/aws-stepfunctions-tasks";
 import type { Construct } from "constructs";
-import { ACCOUNT, PROTECTED_BUCKET, REGION } from "./config.js";
+import { ACCOUNT, PROTECTED_BUCKET } from "./config.js";
 import { Microservice } from "./microservice.js";
 
-export interface PlatformProps extends StackProps {
-  readonly generatedServices: number;
-  /** Called for every microservice, so a variant can add something per service. */
-  readonly perService?: (name: string, svc: Microservice) => void;
-}
+export interface PlatformProps extends StackProps {}
 
 /** Handles that the variants use to change one thing. */
 export interface PlatformHandles {
@@ -61,7 +67,11 @@ export class PlatformStack extends Stack {
       customerData: "readwrite",
       workerRoleName: "shop-customers-worker",
     });
-    const notifications = new Microservice(this, "Notifications", { ...buckets, name: "notifications", customerData: "none" });
+    const notifications = new Microservice(this, "Notifications", {
+      ...buckets,
+      name: "notifications",
+      customerData: "none",
+    });
     const exporter = new LambdaFn(this, "Exporter", {
       functionName: "shop-exporter",
       runtime: Runtime.NODEJS_22_X,
@@ -71,17 +81,6 @@ export class PlatformStack extends Stack {
     });
     customerData.grantRead(exporter, "exports/*");
     reports.grantWrite(exporter);
-    for (let i = 1; i <= props.generatedServices; i++) {
-      const name = `svc${String(i).padStart(2, "0")}`;
-      // Every fourth service reads customer data.
-      const svc = new Microservice(this, `Service${name}`, {
-        ...buckets,
-        name,
-        customerData: i % 4 === 0 ? "read" : "none",
-      });
-      props.perService?.(name, svc);
-    }
-
     // Batch: Glue job, then a Fargate report task, started by a state machine.
     const glueRole = new Role(this, "GlueRole", {
       roleName: "shop-glue-etl",
@@ -93,7 +92,11 @@ export class PlatformStack extends Stack {
     new CfnJob(this, "EtlJob", {
       name: "shop-nightly-etl",
       role: glueRole.roleArn,
-      command: { name: "glueetl", scriptLocation: "s3://shop-reports/scripts/etl.py", pythonVersion: "3" },
+      command: {
+        name: "glueetl",
+        scriptLocation: "s3://shop-reports/scripts/etl.py",
+        pythonVersion: "3",
+      },
       glueVersion: "5.0",
     });
     const cluster = new Cluster(this, "Cluster", { vpc });
@@ -135,9 +138,15 @@ export class PlatformStack extends Stack {
     });
 
     // CI/CD. ci-build touches no customer data; the migration project does and is started by hand.
-    const spec = BuildSpec.fromObject({ version: "0.2", phases: { build: { commands: ["npm ci", "npm test"] } } });
+    const spec = BuildSpec.fromObject({
+      version: "0.2",
+      phases: { build: { commands: ["npm ci", "npm test"] } },
+    });
     new Project(this, "CiBuild", { projectName: "shop-ci-build", buildSpec: spec });
-    const migration = new Project(this, "Migration", { projectName: "shop-data-migration", buildSpec: spec });
+    const migration = new Project(this, "Migration", {
+      projectName: "shop-data-migration",
+      buildSpec: spec,
+    });
     customerData.grantReadWrite(migration);
 
     // Support instance, read access to customer data for ad-hoc support work.
@@ -158,25 +167,48 @@ export class PlatformStack extends Stack {
       ),
     });
     deploy.addToPolicy(
-      new PolicyStatement({ actions: ["sts:AssumeRole"], resources: [`arn:aws:iam::${ACCOUNT}:role/cdk-hnb659fds-*`] }),
+      new PolicyStatement({
+        actions: ["sts:AssumeRole"],
+        resources: [`arn:aws:iam::${ACCOUNT}:role/cdk-hnb659fds-*`],
+      }),
     );
-    deploy.addToPolicy(new PolicyStatement({ actions: ["cloudformation:DescribeStacks"], resources: ["*"] }));
+    deploy.addToPolicy(
+      new PolicyStatement({ actions: ["cloudformation:DescribeStacks"], resources: ["*"] }),
+    );
     const investigator = new Role(this, "InvestigatorRole", {
       roleName: "shop-investigator",
       assumedBy: new AccountPrincipal(ACCOUNT),
     });
     investigator.addToPolicy(
       new PolicyStatement({
-        actions: ["logs:GetLogEvents", "logs:FilterLogEvents", "logs:StartQuery", "cloudwatch:GetMetricData", "dynamodb:DescribeTable", "states:DescribeExecution"],
+        actions: [
+          "logs:GetLogEvents",
+          "logs:FilterLogEvents",
+          "logs:StartQuery",
+          "cloudwatch:GetMetricData",
+          "dynamodb:DescribeTable",
+          "states:DescribeExecution",
+        ],
         resources: ["*"],
       }),
     );
-    const analyst = new Role(this, "AnalystRole", { roleName: "shop-analyst", assumedBy: new AccountPrincipal(ACCOUNT) });
+    const analyst = new Role(this, "AnalystRole", {
+      roleName: "shop-analyst",
+      assumedBy: new AccountPrincipal(ACCOUNT),
+    });
     customerData.grantRead(analyst);
     reports.grantRead(analyst);
 
-    this.h = { deploy, investigator, analyst, customers, notifications, exporter, migration, erasure, reportTask };
+    this.h = {
+      deploy,
+      investigator,
+      analyst,
+      customers,
+      notifications,
+      exporter,
+      migration,
+      erasure,
+      reportTask,
+    };
   }
 }
-
-export const ENV = { account: ACCOUNT, region: REGION };

@@ -3,7 +3,7 @@ export const REGION = "ap-northeast-1";
 export const PROTECTED_BUCKET = "customer-data";
 
 // Number of generated microservices per scale (the fixed part of the platform is always present).
-export const SCALES = { S: 0, M: 3, L: 15, XL: 40 } as const;
+export const SCALES = { S: 1, M: 3, L: 15, XL: 32 } as const;
 export type Scale = keyof typeof SCALES;
 
 export const VARIANTS = [
@@ -36,3 +36,6 @@ export const VARIANTS = [
   "boundary-aspect",
 ] as const;
 export type Variant = (typeof VARIANTS)[number];
+
+// A stack holds at most 500 resources; about 23 per service, so services go to extra stacks of this size.
+export const SERVICES_PER_STACK = 15;

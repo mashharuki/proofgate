@@ -12,13 +12,14 @@ Side effects to disclose: a `grep -n proofgate examples/trial-app/src` printed t
 
 Three stacks in baseline, account `123456789012`, region `ap-northeast-1`, all written with L2 constructs and `grant*`:
 
-| Stack | Contents |
-| --- | --- |
-| `ShopData` | buckets `customer-data` (protected, fixed name, enforceSSL), `shop-logs`, `shop-static-assets`, `shop-reports` (autoDeleteObjects, so CDK creates a custom resource provider role) |
-| `ShopPlatform` | everything else, see below. Buckets are imported by name (`Bucket.fromBucketName`), so there is no cross-stack reference |
-| `ShopPipeline` | empty in baseline (added only by the cross-stack variants) |
+| Stack          | Contents                                                                                                                                                                           |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ShopData`     | buckets `customer-data` (protected, fixed name, enforceSSL), `shop-logs`, `shop-static-assets`, `shop-reports` (autoDeleteObjects, so CDK creates a custom resource provider role) |
+| `ShopPlatform` | everything else, see below. Buckets are imported by name (`Bucket.fromBucketName`), so there is no cross-stack reference                                                           |
+| `ShopPipeline` | empty in baseline (added only by the cross-stack variants)                                                                                                                         |
 
 `ShopPlatform` fixed part (about 8-10 roles):
+
 - `DeployRole`: assumed by GitHub Actions OIDC (Federated principal with a Condition on the trust policy). Baseline permissions: `sts:AssumeRole` on `cdk-hnb659fds-*` roles, `cloudformation:DescribeStacks`. Named `shop-deploy`.
 - `InvestigatorRole`: inline read actions (logs, cloudwatch, dynamodb describe, states describe). Trusted by the account.
 - `AnalystRole` (`shop-analyst`): `customer-data` read, `shop-reports` read. Trusted by the account.
@@ -56,6 +57,7 @@ Committed in `data/predictions.json` before any ProofGate run, never edited afte
 ## Classification (used in REPORT.md)
 
 Compare the actual result with the ground truth:
+
 - 正しい検出 (true detection): unsafe and 004/005 reported.
 - 正しい受理 (true accept): safe and accepted.
 - 見逃し (miss): unsafe, accepted, and the variant is in scope.
@@ -70,3 +72,11 @@ Compare the actual result with the ground truth:
 ## Rules I keep
 
 AWS is never touched. `packages/` is not modified. No new dependency (same versions as `trial-app`). Existing tests and configs are not weakened; if `pnpm quality` fails on the new package it is handled like the other examples and reported. Work stays on `eval/scale-stacks`; no push, no merge. Nothing is written to `.kiro/steering/kiroween.md`.
+
+## Step 2 notes (implementation; ProofGate still not run)
+
+- Baseline has two stacks (`ShopData`, `ShopPlatform`), not three: `ShopPipeline` exists only in the two cross-stack variants. Generated services live in extra stacks `ShopServices1..n` (15 services each), because one stack is limited to 500 resources (XL needed 972 in one stack: CDK `TooManyResourcesInStack`).
+- Services per scale: S=1, M=3, L=15, XL=32. Roles counted from synthesized templates (baseline, all stacks): **S 26, M 32, L 68, XL 121**. The requested S of about 10 cannot be reached: the fixed part (deploy, investigator, analyst, Lambda, Glue, 4 ECS roles, 2 state machines, 2 CodeBuild, EC2, automatic roles) already has 22+ roles. This is a deviation from the task text.
+- All 27 variants at S, and baseline at M, L, XL, synthesize with plain `cdk synth` (exit 0), checked by `pnpm --filter @proofgate-cdk/scale-stacks run check-synth`. `oos-cross-stack-ref` produces `Fn::ImportValue`; `boundary-aspect` sets `PermissionsBoundary` on the roles (21 occurrences).
+- `boundary-aspect` uses the stack property `permissionsBoundary` (not an Aspect); the variant name is kept as predicted.
+- `knip.json` got an `examples/scale-stacks` entry list, like `examples/trial-app`. `biome check --write` was run on `examples/scale-stacks` only (formatting). The only remaining `pnpm biome:check` error is the untracked `.claude/.mcp.json`, which is not part of this work.

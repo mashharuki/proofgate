@@ -1,5 +1,5 @@
 import { Stack, type StackProps } from "aws-cdk-lib";
-import { FederatedPrincipal, PolicyStatement, Role, type IRole } from "aws-cdk-lib/aws-iam";
+import { FederatedPrincipal, type IRole, PolicyStatement, Role } from "aws-cdk-lib/aws-iam";
 import type { Construct } from "constructs";
 import { ACCOUNT } from "./config.js";
 

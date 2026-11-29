@@ -17,6 +17,10 @@
       "entry": ["src/app.ts", "src/runner.ts"],
       "project": ["src/**/*.ts"]
     },
+    "examples/scale-stacks": {
+      "entry": ["src/app.ts", "src/check-synth.ts", "src/measure.ts"],
+      "project": ["src/**/*.ts"]
+    },
     "examples/trial-app": {
       "entry": [
         "src/app.ts",
