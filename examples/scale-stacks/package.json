@@ -1,0 +1,22 @@
+{
+  "name": "@proofgate-cdk/scale-stacks",
+  "version": "1.3.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "synth": "cdk synth --quiet",
+    "synth:proofgate": "PROOFGATE=1 cdk synth --quiet",
+    "check-synth": "tsc -p tsconfig.json && node dist/check-synth.js",
+    "measure": "tsc -p tsconfig.json && node dist/measure.js"
+  },
+  "dependencies": {
+    "@proofgate-cdk/cdk-plugin": "workspace:*",
+    "aws-cdk-lib": "2.277.0",
+    "constructs": "^10.4.2"
+  },
+  "devDependencies": {
+    "aws-cdk": "2.1148.1"
+  }
+}

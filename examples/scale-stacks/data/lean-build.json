@@ -1,0 +1,4 @@
+{
+  "leanCleanBuildSeconds": 27,
+  "note": "pnpm lean:build after moving packages/cdk-plugin/lean/.lake away; exit 0; 14 jobs; one measurement"
+}
