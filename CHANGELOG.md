@@ -2,6 +2,19 @@
 
 All published packages (`@proofgate-cdk/model`, `@proofgate-cdk/extractor`, `@proofgate-cdk/core`, `@proofgate-cdk/cdk-plugin`) share one version.
 
+## 1.3.1 - 2026-11-29
+
+Upgrade notes: no verdict changes. Two optional fields are added to `ProofGateValidatorProps` (`leanKernelTimeoutSeconds`, `leanNativeTimeoutSeconds`), and `generateLean` takes an optional third argument. A stack with many roles that can pass each other is now checked with `native_decide` (the method is shown), and a Lean run that exceeds its time limit is `PG-IAM-003`.
+
+### Fixed: a stack with many roles could keep `cdk synth` waiting for ever
+
+In 1.3.0 the kernel check of `findings` became very slow when many roles can pass the role of another role. Measured with synthetic stacks in which every role can pass one other role and holds `lambda:CreateFunction`: 8 to 11 s for 10 roles, 14 s for 20, 28 s for 25, 189 s for 40, and not finished after 900 s for 50 (1.2.0 needed under 1 s up to 20 roles, and reported `PG-IAM-003` from 50 roles because Lean could not read the module). The plugin had no time limit, so `cdk synth` did not end, and the Lean process kept running after the plugin stopped waiting. The largest real stacks (the 84 Patterns and the trial app) have 2 to 4 roles and were not affected.
+
+- A Lean run has a time limit: 60 s for the kernel check and 300 s for a check with `native_decide` (`leanKernelTimeoutSeconds`, `leanNativeTimeoutSeconds`). When the kernel check exceeds its limit, the process is stopped, the module is written again with `native_decide`, and checked; the output says that the kernel check exceeded its limit. When that check does not finish either, the stack is rejected with `PG-IAM-003` and the message says so. The plugin now starts `lean` itself (it reads the Lake environment with `lake env printenv`) so that the time limit stops the compiler; stopping `lake` alone left `lean` running.
+- A stack with more than 24 pairs of roles in which one can pass the other (`iam:PassRole` reaching the role, the principal is not the target, the target is not in `allowedPassRoleTargets`) uses `native_decide` from the start, without waiting for the limit. The limit of 24 comes from the measurements above: 50 roles take 3.6 s and 100 roles 18 s through the plugin. The Lean compiler is trusted for such a stack, and the method is shown in the terminal and in the report, as for a wildcard in a service prefix.
+- The generated module raises Lean's recursion limit (`set_option maxRecDepth 100000`). Without it Lean could not read a module with about 50 roles (the rows of the two Boolean shapes have one row per pair of roles), which was already so in 1.2.0. A stack with 100 roles is now checked. The limit changes nothing that is checked.
+- The `native_decide` check is the same theorem as the kernel check: `generatedFindings`. Only the way Lean evaluates it differs.
+
 ## 1.3.0 - 2026-11-28
 
 Upgrade notes: no verdict changes. Against 1.2.1, all seven sets of realistic Patterns give the same output, the 24 trial variants the same results, and the pathfinding.cloud benchmark the same 60 of 91. The generated Lean module and the plugin output change (below), and `@proofgate-cdk/core` exports one new function, `leanExpectedFindings`. A gated `cdk synth` takes about 3 s longer for a stack that has a `PG-IAM-004` path (the demo: 2.3 s to 5.4 s).

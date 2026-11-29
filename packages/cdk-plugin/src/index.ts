@@ -55,7 +55,21 @@ function withHint(text: string, reason: string): string {
 /** CDKプラグインの設定です。leanDirectoryはテストや特殊な配置でだけ上書きします。 */
 export interface ProofGateValidatorProps extends ProofGateConfig {
   readonly leanDirectory?: string;
+  /**
+   * カーネルでの検査に許す秒数です（既定60）。超えたら、そのLeanプロセスを止めて、`native_decide`で検査し直します。
+   * Seconds allowed for the kernel check (default 60). When it is exceeded, the Lean process is stopped and the module is
+   * checked again with `native_decide`.
+   */
+  readonly leanKernelTimeoutSeconds?: number;
+  /**
+   * `native_decide`での検査に許す秒数です（既定300）。超えたら止めて、`PG-IAM-003`にします。
+   * Seconds allowed for a check with `native_decide` (default 300). When it is exceeded, the process is stopped and the
+   * stack is rejected with `PG-IAM-003`.
+   */
+  readonly leanNativeTimeoutSeconds?: number;
 }
+const DEFAULT_KERNEL_TIMEOUT_SECONDS = 60;
+const DEFAULT_NATIVE_TIMEOUT_SECONDS = 300;
 
 /** Leanが計算した`iam:PassRole`の経路の指摘（主体、対象、バケット）です。 */
 type LeanFinding = readonly [string, string, string];
@@ -79,6 +93,7 @@ type LeanResult =
       readonly findings: readonly LeanFinding[];
       readonly diagnostic: string;
     }
+  | { readonly status: "timeout"; readonly seconds: number }
   | { readonly status: "error"; readonly diagnostic: string };
 
 const FINDING_LINE = /^PROOFGATE_FINDING\t([^\t\n]*)\t([^\t\n]*)\t([^\n]*)$/gm;
@@ -248,7 +263,33 @@ export class ProofGateValidator implements IPolicyValidationPlugin {
         });
         continue;
       }
-      const leanResult = this.runLean(leanSource);
+      // カーネルでの検査が時間内に終わらないときは、そのプロセスを止め、`native_decide`のモジュールで検査し直します（方法は出力に出ます）。
+      // 検査し直しも時間内に終わらなければ、安全とも危険とも言わず、PG-IAM-003にします。
+      // If the kernel check does not finish in time, the process is stopped and the module is checked again with
+      // `native_decide` (the method is in the output). If that does not finish either, the stack is PG-IAM-003.
+      const kernelSeconds = this.props.leanKernelTimeoutSeconds ?? DEFAULT_KERNEL_TIMEOUT_SECONDS;
+      const nativeSeconds = this.props.leanNativeTimeoutSeconds ?? DEFAULT_NATIVE_TIMEOUT_SECONDS;
+      const startsNative = leanSource.includes("PROOFGATE_METHOD native_decide");
+      let leanResult = this.runLean(leanSource, startsNative ? nativeSeconds : kernelSeconds);
+      let fellBack: string | undefined;
+      if (leanResult.status === "timeout" && !startsNative) {
+        fellBack = `the kernel check exceeded ${String(kernelSeconds)} s`;
+        leanResult = this.runLean(
+          generateLean(extraction.model, this.props, { native: true }),
+          nativeSeconds,
+        );
+      }
+      if (leanResult.status === "timeout") {
+        violations.push({
+          ruleName: "PG-IAM-003",
+          description: `Lean verification did not finish within ${String(leanResult.seconds)} seconds${fellBack === undefined ? "" : ` (${fellBack}, and the re-check with native_decide did not finish either)`}; validation fails closed.`,
+          fix: "Split the stack into smaller stacks, reduce the number of roles that can pass each other, or report the template to ProofGate maintainers.",
+          violatingResources: [
+            { resourceLogicalId: "ProofGateModel", templatePath, locations: ["Resources"] },
+          ],
+        });
+        continue;
+      }
       // ツールチェーン障害は、危険なモデルをLeanが正しく拒否した結果とは別に扱います。
       if (leanResult.status === "error") {
         violations.push({
@@ -284,9 +325,10 @@ export class ProofGateValidator implements IPolicyValidationPlugin {
         });
         continue;
       }
-      methods.push(`${basename(templatePath)}: ${leanResult.method}`);
+      const note = fellBack === undefined ? "" : ` (${fellBack})`;
+      methods.push(`${basename(templatePath)}: ${leanResult.method}${note}`);
       process.stderr.write(
-        `ProofGate: Lean certificate for ${basename(templatePath)} ${describeMethod(leanResult.method)}\n`,
+        `ProofGate: Lean certificate for ${basename(templatePath)} ${describeMethod(leanResult.method)}${note}\n`,
       );
       for (const finding of findings) {
         violations.push({
@@ -320,28 +362,40 @@ export class ProofGateValidator implements IPolicyValidationPlugin {
   /**
    * 一時ファイルとして生成コードを検査し、終了時には成功・失敗にかかわらず削除します。
    */
-  private runLean(source: string): LeanResult {
+  private runLean(source: string, timeoutSeconds: number): LeanResult {
     const buildError = this.prepareLean();
     if (buildError !== null) return { status: "error", diagnostic: buildError };
+    const environment = this.leanEnvironment();
+    if (typeof environment === "string") return { status: "error", diagnostic: environment };
 
     const directory = mkdtempSync(join(tmpdir(), "proofgate-"));
     const generated = join(directory, "Generated.lean");
     writeFileSync(generated, source, "utf8");
     try {
-      let result = spawnSync("lake", ["env", "lean", generated], {
-        cwd: this.leanDirectory,
-        encoding: "utf8",
-      });
+      // `lake env lean`ではなく、Lakeの環境を読んで`lean`を直接起動します。時間切れで止めるとき、`lake`だけを止めると、
+      // 子の`lean`が残って走り続けるためです。
+      // Lake's environment is read once and `lean` is started directly: stopping only `lake` on a time-out would leave its
+      // child `lean` running.
+      const start = () =>
+        spawnSync(environment.lean, [generated], {
+          cwd: this.leanDirectory,
+          encoding: "utf8",
+          env: { ...process.env, ...environment.variables },
+          timeout: timeoutSeconds * 1000,
+          killSignal: "SIGKILL",
+          maxBuffer: 64 * 1024 * 1024,
+        });
+      let result = start();
       let output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
       // 異なるLeanバージョンの成果物が残っている場合だけ、安全に生成キャッシュを作り直します。
       if (result.status !== 0 && output.includes("incompatible header")) {
         const rebuildError = this.rebuildLean();
         if (rebuildError !== null) return { status: "error", diagnostic: rebuildError };
-        result = spawnSync("lake", ["env", "lean", generated], {
-          cwd: this.leanDirectory,
-          encoding: "utf8",
-        });
+        result = start();
         output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
+      }
+      if ((result.error as NodeJS.ErrnoException | undefined)?.code === "ETIMEDOUT") {
+        return { status: "timeout", seconds: timeoutSeconds };
       }
       // 生成コードの明示的なマーカーがある場合だけ、判定として扱います。マーカーがなければ、Leanが動かなかったものです。
       // Only the explicit markers count as a decision; without them Lean did not run.
@@ -373,6 +427,34 @@ export class ProofGateValidator implements IPolicyValidationPlugin {
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
+  }
+
+  // undefinedは未取得、文字列は失敗の診断、オブジェクトは成功を表します。
+  private leanEnvironmentCache:
+    | { readonly lean: string; readonly variables: Record<string, string> }
+    | string
+    | undefined;
+
+  /** `lake env printenv`から、`lean`の場所と、Leanが使う環境変数を読みます。 Reads the path of `lean` and its variables from Lake. */
+  private leanEnvironment():
+    | { readonly lean: string; readonly variables: Record<string, string> }
+    | string {
+    if (this.leanEnvironmentCache !== undefined) return this.leanEnvironmentCache;
+    const result = spawnSync("lake", ["env", "printenv"], {
+      cwd: this.leanDirectory,
+      encoding: "utf8",
+    });
+    const variables: Record<string, string> = {};
+    for (const line of (result.stdout ?? "").split("\n")) {
+      const at = line.indexOf("=");
+      if (at > 0) variables[line.slice(0, at)] = line.slice(at + 1);
+    }
+    const lean = variables.LEAN;
+    this.leanEnvironmentCache =
+      result.status === 0 && lean !== undefined && lean.length > 0
+        ? { lean, variables }
+        : `lake env printenv did not give the path of lean (status ${String(result.status)})`;
+    return this.leanEnvironmentCache;
   }
 
   /**
