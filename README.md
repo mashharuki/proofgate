@@ -4,9 +4,11 @@
 
 **English:** start with [Getting started with ProofGate](docs/GETTING_STARTED.en.md): one CDK stack that synthesizes, is rejected by ProofGate, is fixed, and passes, in about 10 minutes and without an AWS account.
 
+**Site / サイト:** https://mashharuki.github.io/proofgate/ (overview and quick start / 概要とクイックスタート、英語)
+
 ## 概要
 
-ProofGateは、AWS CDKが生成したCloudFormationを解析し、危険なIAM権限昇格経路が存在しないことをデプロイ前にLeanで機械検証するCDK Validation Pluginです。
+ProofGateは、AWS CDKが生成したCloudFormationを解析し、危険なIAM権限昇格経路をデプロイ前に見つけて、合成を止めるCDK Validation Pluginです。`iam:PassRole`の経路では、Leanが指摘を計算し、Leanのカーネルが、TypeScriptの計算結果と一致することを検査します。
 
 現在の実装では、対応範囲内のIAM構成において、`iam:PassRole`と起動サービス（Lambda、ECS、EC2、CodeBuild、Step Functionsなど、ロールを渡して動かせるサービス）の操作権限を組み合わせ、渡したロールを経由して保護対象S3バケットへ到達する経路を検査します。さらに、`iam:PassRole`がなくても、すでにそのロールで動いているLambda関数、CodeBuildプロジェクト、Step Functionsのステートマシンを変更できる経路も検査します。ロールが自分でIAMを書き換えられる構成（自分のロールへのポリシーの付与など）は、別のルール`PG-IAM-005`で検査します。安全条件を満たさないスタックは、通常のCDKワークフロー内でデプロイ前に拒否されます。
 
