@@ -16,7 +16,8 @@ Any doubt means rejection. Never turn an unknown into "safe".
 ## TypeScript and Lean must agree
 
 `evaluate` in `core` and the Lean `findings` must give the same list of `PG-IAM-004` PassRole findings for every model (and the same verdict for the other two shapes). Lean proves `findings` equal to the rule `EscalatesTo` over request strings (`findings_iff`); each stack's certificate checks that Lean's list equals the TypeScript list. If they disagree, `ProofGateValidator` fails closed with `PG-IAM-003` and names both lists. Changes to the evaluator, the generator, or the Lean core need tests that exercise both sides, and a change to `Spec.lean` or `Eval.lean` must keep `findings_iff` proved (no `sorry`).
-- The certificate is checked by the Lean kernel (`decide +kernel`). Only a template with an Allow action pattern that has a wildcard in its service part (before the first `:`, other than `*` alone) uses `native_decide`, and then the Lean compiler is trusted. The plugin states the method in the terminal and in the report. Do not add another use of `native_decide`.
+- The certificate is checked by the Lean kernel (`decide +kernel`). Only these use `native_decide`, and then the Lean compiler is trusted: a template with an Allow action pattern that has a wildcard in its service part (before the first `:`, other than `*` alone); a template with more than 24 passable pairs of roles (`KERNEL_PASSABLE_PAIR_LIMIT` in `core`, from measurements); and a template whose kernel check exceeded its time limit (60 s) and was re-checked. The plugin states the method in the terminal and in the report. Do not add another use of `native_decide`.
+- A Lean run has a time limit (kernel 60 s, `native_decide` 300 s). A run that exceeds it is stopped (the plugin starts `lean` itself, because stopping `lake` leaves `lean` running) and the stack is `PG-IAM-003`, never safe or unsafe. Do not remove the limit.
 
 ## Matching rules that are decided
 

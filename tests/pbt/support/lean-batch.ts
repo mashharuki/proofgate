@@ -62,7 +62,7 @@ export interface RunOptions {
  * PassRole path. The two other Boolean lists and the `#eval` marker lines are kept.
  */
 const HEADER =
-  "import ProofGate.Security\nimport ProofGate.Eval\n\nopen ProofGate.Spec ProofGate.Glob ProofGate.Eval\n\n";
+  "import ProofGate.Security\nimport ProofGate.Eval\n\nopen ProofGate.Spec ProofGate.Glob ProofGate.Eval\n\nset_option maxRecDepth 100000\n\n";
 const MARKERS =
   /\n\n#eval IO\.println "PROOFGATE_METHOD (?:kernel|native_decide)"\n#eval \(findings generatedModel\)\.forM fun \(p, t, b\) => IO\.println s!"PROOFGATE_FINDING\\t\{p\}\\t\{t\}\\t\{b\}"\n#eval if \(findings generatedModel\)\.isEmpty && ProofGate\.safeImplicit generatedImplicit && ProofGate\.safePolicyWrite generatedPolicyWrite then "PROOFGATE_SAFE" else "PROOFGATE_UNSAFE"\n$/;
 const BODY =
@@ -100,11 +100,12 @@ export function buildBatchSource(
     "import ProofGate.Security",
     "import ProofGate.Eval",
     "open ProofGate.Spec ProofGate.Glob ProofGate.Eval",
+    "set_option maxRecDepth 100000",
     ...(extras?.prelude ?? []),
   ];
   const ranges: Range[] = [];
-  // 次のブロックが始まる行番号（1始まり）。先頭のimport行とopen行が1〜3行目で、その後に前置きの行が続きます。
-  let nextLine = 4 + (extras?.prelude.length ?? 0);
+  // 次のブロックが始まる行番号（1始まり）。先頭のimport行、open行、set_option行が1〜4行目で、その後に前置きの行が続きます。
+  let nextLine = 5 + (extras?.prelude.length ?? 0);
   for (const batchCase of cases) {
     const output = generate(batchCase.model, batchCase.config);
     const body =
