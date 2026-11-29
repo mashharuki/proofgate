@@ -6,7 +6,7 @@ ProofGate は、`cdk synth` の中で動く検査です。AWS CDK が生成し�
 
 このページでは、1つのスタックで ProofGate を確かめます。スタックは普通に合成できます。ProofGate はそれを拒否します。権限を1つ外すと、同じスタックを ProofGate が受け入れます。
 
-**バージョン。** npm の `@proofgate-cdk/cdk-plugin` 1.3.1（2026-11-29 公開）です。リポジトリの `main` は同じコードで、CDK のレポートには `pluginVersion: "1.3.1"` と出ます。1.3.1 は、Lean の実行に時間制限を付け、`iam:PassRole` で互いに渡せるロールが多いスタックを `native_decide` で検査します。1.3.0 は、`iam:PassRole` の形の指摘を Lean が自分で計算します（第7節）。判定は 1.2.1 と同じです。1.2.1 は、1.2.0 の見逃しを直しました。`iam:PassRole` の Resource が文字列 `:role/` を含まないとき（たとえば `arn:aws:iam::123456789012:*`）、それを数えていませんでした（CHANGELOG を参照）。
+**バージョン。** npm の `@proofgate-cdk/cdk-plugin` 1.3.2（2026-11-29 公開）です。リポジトリの `main` は同じコードで、CDK のレポートには `pluginVersion: "1.3.2"` と出ます。1.3.2 は、CDK が `EcsRunTask` で書く `Fn::Select` を読めるようにしました（それまでは、そのスタック全体が `PG-IAM-003` でした）。1.3.1 は、Lean の実行に時間制限を付け、`iam:PassRole` で互いに渡せるロールが多いスタックを `native_decide` で検査します。1.3.0 は、`iam:PassRole` の形の指摘を Lean が自分で計算します（第7節）。判定は 1.2.1 と同じです。1.2.1 は、1.2.0 の見逃しを直しました。`iam:PassRole` の Resource が文字列 `:role/` を含まないとき（たとえば `arn:aws:iam::123456789012:*`）、それを数えていませんでした（CHANGELOG を参照）。
 
 **試す方法は3つあります。**
 
@@ -19,7 +19,7 @@ ProofGate は、`cdk synth` の中で動く検査です。AWS CDK が生成し�
 ## 0. GitHub Codespace で試す
 
 1. GitHub にサインインし、https://github.com/mashharuki/proofgate を開いて、**Code**、**Codespaces**、**Create codespace on main** を選びます。
-2. セットアップが終わるまで待ちます（計測では、GitHub がコンテナを作った後で、セットアップのスクリプトに約3.5分かかりました）。Node.js、pnpm、elan を入れ、リポジトリと Lean のプロジェクトをビルドし、`~/proofgate-npm-demo` を用意します。これは、デモのスタックのコピーで、このリポジトリと同じバージョン（1.3.1）を npm から入れます。最後に `Ready.` と各段階の時間を出します（`/tmp/proofgate-setup-times.txt` にもあります）。
+2. セットアップが終わるまで待ちます（計測では、GitHub がコンテナを作った後で、セットアップのスクリプトに約3.5分かかりました）。Node.js、pnpm、elan を入れ、リポジトリと Lean のプロジェクトをビルドし、`~/proofgate-npm-demo` を用意します。これは、デモのスタックのコピーで、このリポジトリと同じバージョン（1.3.2）を npm から入れます。最後に `Ready.` と各段階の時間を出します（`/tmp/proofgate-setup-times.txt` にもあります）。
 3. 端末で、公開版に対して4つの手順を流します。
 
    ```bash
@@ -27,7 +27,7 @@ ProofGate は、`cdk synth` の中で動く検査です。AWS CDK が生成し�
    ```
 
    または、リポジトリの中で第4節を手で進めます（ワークスペースの同じコードを使います）。
-4. バージョンを確かめます。デモの手順2は、`ProofGate version in the CDK report: 1.3.1` と出力します。別のバージョンが出たら、その Codespace は `main` より古いものです。セットアップのスクリプトは、Codespace を作ったときに1回だけ動き、後で開き直した Codespace は、そのときのコピーを持ち続けます。新しい Codespace を作るか、古いものを更新してください。
+4. バージョンを確かめます。デモの手順2は、`ProofGate version in the CDK report: 1.3.2` と出力します。別のバージョンが出たら、その Codespace は `main` より古いものです。セットアップのスクリプトは、Codespace を作ったときに1回だけ動き、後で開き直した Codespace は、そのときのコピーを持ち続けます。新しい Codespace を作るか、古いものを更新してください。
 
    ```bash
    git pull && bash .devcontainer/post-create.sh
@@ -148,7 +148,7 @@ pnpm demo:fix
 ### 自分のマシンで、npm のパッケージを使って同じ4つの手順を流す
 
 ```bash
-node scripts/prepare-npm-demo.mjs /tmp/proofgate-npm-demo 1.3.1
+node scripts/prepare-npm-demo.mjs /tmp/proofgate-npm-demo 1.3.2
 cd /tmp/proofgate-npm-demo && npm install && npx tsc -p tsconfig.json && cd -
 node scripts/demo-fix.mjs --app-dir /tmp/proofgate-npm-demo
 ```

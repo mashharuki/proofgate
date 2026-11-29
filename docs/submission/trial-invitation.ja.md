@@ -47,9 +47,9 @@ Part 2 のタスクの文（`trial-part2.ja.md`）は、Part 1 が終わって�
 
 ## 3. 観察者の準備（前日までに）
 
-- [ ] `main` が 1.3.1 であることを確かめる（`packages/cdk-plugin/package.json`）。
+- [ ] `main` が 1.3.2 であることを確かめる（`packages/cdk-plugin/package.json`）。
 - [ ] 自分の GitHub アカウントではない、別のアカウントで、「Create codespace on main」が通ることを確かめる。リポジトリは公開で、書き込み権限のない人が Codespace を作ると、GitHub はその人のアカウントにフォークを作る、と理解しています（ここでは試していません）。フォークの Codespace でも、ガイドの手順が通ることを、一度確かめてください。通らなければ、参加者のマシンで、ガイドの第1節と第2節から始めます（セットアップの時間は、その分長くなります）。
-- [ ] 新しい Codespace で、`node scripts/demo-fix.mjs --app-dir ~/proofgate-npm-demo` の手順2が `ProofGate version in the CDK report: 1.3.1` と出すことを確かめる。
+- [ ] 新しい Codespace で、`node scripts/demo-fix.mjs --app-dir ~/proofgate-npm-demo` の手順2が `ProofGate version in the CDK report: 1.3.2` と出すことを確かめる。
 - [ ] シートを2枚用意する（`trial-sheet.ja.md`）。時計（開始と終了の時刻を書く）。
 - [ ] `trial-part2.ja.md` の参照解の表を手元に置く（参加者には見せない）。
 - [ ] 画面共有のテスト。

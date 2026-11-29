@@ -6,7 +6,7 @@ ProofGate is a check that runs inside `cdk synth`. It reads the CloudFormation t
 
 This page lets you see it on one stack: the stack synthesizes normally, ProofGate rejects it, you remove one permission, and ProofGate accepts the same stack.
 
-**Version.** `@proofgate-cdk/cdk-plugin` 1.3.1 from npm (published 2026-11-29). The repository's `main` has the same code, and the CDK report shows `pluginVersion: "1.3.1"`. 1.3.1 adds a time limit for Lean and checks stacks with many roles that can pass each other with `native_decide`. 1.3.0 lets Lean compute the findings of the `iam:PassRole` shape (section 7); verdicts are the same as in 1.2.1, which fixed a missed path in 1.2.0: an `iam:PassRole` Resource without the literal `:role/`, such as `arn:aws:iam::123456789012:*`, was never counted (see the CHANGELOG).
+**Version.** `@proofgate-cdk/cdk-plugin` 1.3.2 from npm (published 2026-11-29). The repository's `main` has the same code, and the CDK report shows `pluginVersion: "1.3.2"`. 1.3.2 reads the `Fn::Select` that CDK writes for an `EcsRunTask` (before, the whole stack was `PG-IAM-003`). 1.3.1 adds a time limit for Lean and checks stacks with many roles that can pass each other with `native_decide`. 1.3.0 lets Lean compute the findings of the `iam:PassRole` shape (section 7); verdicts are the same as in 1.2.1, which fixed a missed path in 1.2.0: an `iam:PassRole` Resource without the literal `:role/`, such as `arn:aws:iam::123456789012:*`, was never counted (see the CHANGELOG).
 
 **Three ways to try it.**
 
@@ -19,7 +19,7 @@ This page lets you see it on one stack: the stack synthesizes normally, ProofGat
 ## 0. In a GitHub Codespace
 
 1. Sign in to GitHub, open https://github.com/mashharuki/proofgate, choose **Code**, then **Codespaces**, then **Create codespace on main**.
-2. Wait for the setup to finish (the setup script took about 3.5 minutes in our measurement, after GitHub had created the container). It installs Node.js, pnpm, and elan, builds the repository and the Lean project, and prepares `~/proofgate-npm-demo`, a copy of the demo stack that uses the version of this repository (1.3.1) from npm. It prints `Ready.` and the time of each phase (also in `/tmp/proofgate-setup-times.txt`).
+2. Wait for the setup to finish (the setup script took about 3.5 minutes in our measurement, after GitHub had created the container). It installs Node.js, pnpm, and elan, builds the repository and the Lean project, and prepares `~/proofgate-npm-demo`, a copy of the demo stack that uses the version of this repository (1.3.2) from npm. It prints `Ready.` and the time of each phase (also in `/tmp/proofgate-setup-times.txt`).
 3. In the terminal, run the four steps on the published version:
 
    ```bash
@@ -27,7 +27,7 @@ This page lets you see it on one stack: the stack synthesizes normally, ProofGat
    ```
 
    or follow section 4 by hand in the repository (it uses the same code from the workspace).
-4. Check the version. The second step of the demo prints `ProofGate version in the CDK report: 1.3.1`. If it prints another version, your codespace is older than `main`: the setup script ran once, when the codespace was created, and a codespace that you reopen later keeps that copy. Create a new codespace, or update the old one:
+4. Check the version. The second step of the demo prints `ProofGate version in the CDK report: 1.3.2`. If it prints another version, your codespace is older than `main`: the setup script ran once, when the codespace was created, and a codespace that you reopen later keeps that copy. Create a new codespace, or update the old one:
 
    ```bash
    git pull && bash .devcontainer/post-create.sh
@@ -155,7 +155,7 @@ It runs steps 1 to 4 on the same stack, applies `fix.patch` to a copy in a tempo
 ### The same four steps with the npm package on your machine
 
 ```bash
-node scripts/prepare-npm-demo.mjs /tmp/proofgate-npm-demo 1.3.1
+node scripts/prepare-npm-demo.mjs /tmp/proofgate-npm-demo 1.3.2
 cd /tmp/proofgate-npm-demo && npm install && npx tsc -p tsconfig.json && cd -
 node scripts/demo-fix.mjs --app-dir /tmp/proofgate-npm-demo
 ```
