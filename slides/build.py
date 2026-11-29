@@ -464,7 +464,8 @@ def fig_verify() -> str:
     body += f'<line x1="40" y1="334" x2="1140" y2="334" stroke="{LINE}" stroke-width="2"/>'
     body += f'<g {fx("up", 2.6)}>' + label(40, 392, "全部で", 28, GRAY, 700, "start") + f'<text x="1140" y="398" font-size="64" font-weight="700" fill="{CYL}" text-anchor="end">60/91</text></g>'
     body += f'<g {fx("up", 3.2)}>' + label(40, 456, "未検出31件の内訳: IAMユーザー・グループ11、既存リソースの書き換え16、ほか4", 26, GRAY, 600, "start") + "</g>"
-    return svg(1180, 470, body, u).replace('viewBox="0 0 1180 470" width="1180" height="470"', 'viewBox="0 6 1180 464" width="1180" height="464"')
+    body += f'<g {fx("up", 3.8)}>' + label(40, 508, "検出 = 攻撃の前提を再現できた件数。実際に攻撃が成立するかは見ていない", 26, GRAY, 600, "start") + "</g>"
+    return svg(1180, 520, body, u).replace('viewBox="0 0 1180 520" width="1180" height="520"', 'viewBox="0 6 1180 514" width="1180" height="514"')
 
 
 def fig_tools() -> str:
