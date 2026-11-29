@@ -27,6 +27,11 @@ ProofGate は、`cdk synth` の中で動く検査です。AWS CDK が生成し�
    ```
 
    または、リポジトリの中で第4節を手で進めます（ワークスペースの同じコードを使います）。
+4. バージョンを確かめます。デモの手順2は、`ProofGate version in the CDK report: 1.3.1` と出力します。別のバージョンが出たら、その Codespace は `main` より古いものです。セットアップのスクリプトは、Codespace を作ったときに1回だけ動き、後で開き直した Codespace は、そのときのコピーを持ち続けます。新しい Codespace を作るか、古いものを更新してください。
+
+   ```bash
+   git pull && bash .devcontainer/post-create.sh
+   ```
 
 費用: GitHub Free の個人アカウントには、1か月あたり、Codespaces の計算 120 コア時間と、ストレージ 15 GB-月が含まれます。この Codespace は 2 コアのマシンを使います（1時間で 2 コア時間）。使用量は、Codespace を作ったアカウントにかかります。支払い方法がなければ、上限に達したとき、課金せずに GitHub が利用を止めます（GitHub Docs「GitHub Codespaces billing」、2026-11-23 に確認）。終わったら Codespace を削除してください。
 
