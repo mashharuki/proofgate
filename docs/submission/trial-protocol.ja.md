@@ -7,6 +7,8 @@
 - AWS CDK のコードを書いたこと、またはレビューしたことがある2人。ProofGate の開発に関わっておらず、ProofGate のデモを見たことがない人。
 - 各参加者は、自分のマシンを使います。または、GitHub Codespace を使います（入口ができたら）。
 
+依頼の文面、セッションの進行表、同意の確認は、[trial-invitation.ja.md](trial-invitation.ja.md) にあります。
+
 ## 参加者に渡すもの
 
 1. リポジトリの `docs/GETTING_STARTED.md`（日本語版）へのリンク。
