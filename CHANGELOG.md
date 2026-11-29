@@ -2,6 +2,16 @@
 
 All published packages (`@proofgate-cdk/model`, `@proofgate-cdk/extractor`, `@proofgate-cdk/core`, `@proofgate-cdk/cdk-plugin`) share one version.
 
+## Unreleased
+
+### Fixed: a stack with a Step Functions `EcsRunTask` was rejected as a whole
+
+The scale evaluation of 2026-11-29 (a fictional app, 27 variants) found that a standard `EcsRunTask` made all of them `PG-IAM-003`. CDK writes the Resource of `ecs:RunTask` as a `Fn::Join` of `Fn::Select` of `Fn::Split` of `Ref` of the task definition, and the resolver did not read `Fn::Select`. The whole template was rejected, so the other findings of the same stack (`PG-IAM-004`, `PG-IAM-005`) were never reported. `Fn::Select` of a literal list, and of a `Fn::Split`, is now read: a known value is split exactly; the ARN of a task definition (`Ref` of `AWS::ECS::TaskDefinition`) is split with its unknown parts kept as `*`, so the Resource becomes `arn:<partition>:ecs:*:*:task-definition/*:*`; a part of any other unknown value is read as `*` (a larger set: it can only add findings). A parameter, an index out of range, an empty delimiter, and a `Fn::Split` without a `Fn::Select` are still rejected. This accepts templates that were rejected before, and can add findings in them. It changes no verdict of the 84 Patterns, the 24 trial variants, or the 8 reference solutions of trial Part 2.
+
+### Changed: the message of an unreadable Action or Resource says which and what
+
+The text "Action and Resource must be literal strings or arrays of strings" ended with the hint "Action must be literal." even when the Resource was the problem. The hint is now followed by a sentence such as "In this statement, Resource uses Fn::ImportValue, which is not read." or "In this statement, Action is not a literal string." The reason and the verdict are unchanged.
+
 ## 1.3.1 - 2026-11-29
 
 Upgrade notes: no verdict changes. Two optional fields are added to `ProofGateValidatorProps` (`leanKernelTimeoutSeconds`, `leanNativeTimeoutSeconds`), and `generateLean` takes an optional third argument. A stack with many roles that can pass each other is now checked with `native_decide` (the method is shown), and a Lean run that exceeds its time limit is `PG-IAM-003`.
