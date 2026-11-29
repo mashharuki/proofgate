@@ -160,6 +160,37 @@ synthで止める、権限昇格の道
 <!-- _class: image-full -->
 <!-- _header: 補足 -->
 
+# 脅威は、公開の事例から規則にした
+
+<p class="lead">迷ったときは、指摘が増える側に倒します。</p>
+
+![w:1180](images/s11-threat.svg)
+
+---
+
+<!-- _class: image-full -->
+<!-- _header: 補足 -->
+
+# Leanのモデルは、テンプレートから機械で作る
+
+<p class="lead">読めない書き方は、モデルに入れず PG-IAM-003 で止めます。</p>
+
+![w:1180](images/s12-model.svg)
+
+---
+
+<!-- _class: image-full -->
+<!-- _header: 補足 -->
+
+# 検証は、4つの物差しで確かめた
+
+![w:1180](images/s13-checks.svg)
+
+---
+
+<!-- _class: image-full -->
+<!-- _header: 補足 -->
+
 # テンプレートから証明まで
 
 ![w:1180](images/s6-pipeline.svg)
