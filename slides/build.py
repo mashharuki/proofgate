@@ -6,7 +6,7 @@ Build script for the demo-video slides (Marp).
   python3 slides/build.py           図(SVG)を生成し、PDFとアニメーション付きHTMLを書き出す
   python3 slides/build.py svg       図(SVG)だけを生成する
 
-- 図は slides/images/*.svg に出力します。素材は自作の汎用イラストで、ロゴは使いません。
+- 図は slides/images/*.svg に出力します。素材は自作の汎用イラストで、ロゴは使いません。ただし補足の3枚（s11〜s13）は、いらすとやの挿絵10点を埋め込みます（先に python3 slides/fetch-irasutoya.py で取得）。
 - PDFは静止画です（アニメーションの最終状態）。
 - HTMLは図をインラインSVGに差し替え、表示中のスライドだけが動きます（画面録画用）。
 """
@@ -512,6 +512,87 @@ def fig_agree() -> str:
     return svg(1180, 380, body, u)
 
 
+# ---------------------------------------------------------------------------------------------
+# いらすとやの挿絵を使う3枚（補足スライド）。PNGは git に入れず、`python3 slides/fetch-irasutoya.py` で取得します。
+# 図には base64 で埋め込みます（素材そのものは配布せず、図の一部として使う）。1つの制作物につき20点まで。
+# Three appendix figures with illustrations from irasutoya.com. The PNGs are fetched, not committed, and are embedded
+# in the figure as part of the design. The terms allow 20 per work.
+# ---------------------------------------------------------------------------------------------
+ILLUSTRATIONS = ROOT / "assets" / "irasutoya"
+PAPER = "#f4f2ee"
+def _png_size(data: bytes) -> tuple[int, int]:
+    return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+def ill_card(cx: float, cy: float, name: str, s: float, delay: float) -> str:
+    """明るい角丸の札に挿絵を1枚置く（黒地では線画が沈むため）。"""
+    path = ILLUSTRATIONS / f"{name}.png"
+    if not path.exists():
+        raise SystemExit(f"missing {path}: run python3 slides/fetch-irasutoya.py")
+    data = path.read_bytes()
+    w, h = _png_size(data)
+    box = s - (36 if s > 150 else 14)
+    k = min(box / w, box / h)
+    iw, ih = w * k, h * k
+    import base64
+    uri = "data:image/png;base64," + base64.b64encode(data).decode("ascii")
+    return (
+        f'<g {fx("pop", delay)}><rect x="{cx - s / 2}" y="{cy - s / 2}" width="{s}" height="{s}" rx="{s * 0.13:.0f}" fill="{PAPER}"/>'
+        f'<image href="{uri}" x="{cx - iw / 2:.1f}" y="{cy - ih / 2:.1f}" width="{iw:.1f}" height="{ih:.1f}"/></g>'
+    )
+def credit(w: int, h: int) -> str:
+    return label(w - 4, h - 8, "イラスト：いらすとや", 24, GRAY, 600, "end")
+def fig_steps(uid: str, steps: tuple[tuple[str, str, str], ...]) -> str:
+    """挿絵の札を3つ、矢印でつなぐ。各段は (挿絵の名前, 見出し, 補足の1行)。"""
+    xs = (200, 590, 980)
+    body = ""
+    for n, (name, head, sub) in enumerate(steps):
+        d = 0.3 + n * 0.8
+        x = xs[n]
+        body += ill_card(x, 135, name, 230, d)
+        body += f'<g {fx("fade", d + 0.3)}>' + label(x, 296, head, 32, WHITE) + label(x, 340, sub, 24, CYL, 600) + "</g>"
+        if n < 2:
+            body += f'<g {fx("fade", d + 0.5)}>' + arrow(x + 134, 135, xs[n + 1] - 134, 135, CY, uid, "ar-c", 5) + "</g>"
+    body += credit(1180, 392)
+    return svg(1180, 392, body, uid)
+def fig_threat() -> str:
+    return fig_steps(
+        "th",
+        (
+            ("syorui-yamadumi", "集める", "公開の昇格経路 91件"),
+            ("sekkeisyo", "規則にする", "4つの形に分けて決める"),
+            ("kenkyu-man", "確かめる", "本物のIAMで58件"),
+        ),
+    )
+def fig_model() -> str:
+    return fig_steps(
+        "md",
+        (
+            ("syorui-yomu", "読む", "ロール・権限・信頼先だけ"),
+            ("programming-man", "書き出す", "Leanの定義として"),
+            ("tenbin", "突き合わせる", "Leanと TypeScript の結果"),
+        ),
+    )
+def fig_checks() -> str:
+    u = "ck"
+    rows = (
+        ("yubisashi", "本物のIAMの観測と照合", "58件"),
+        ("saikoro", "生成テスト：判定役・TypeScript・Lean", "2,000件"),
+        ("tsumiki", "現実的なCDKスタック（予想は先に固定）", "84件"),
+        ("saiten", "公開の昇格経路（攻撃の前提だけ）", "60/91"),
+    )
+    body = ""
+    for n, (name, text, number) in enumerate(rows):
+        y = 56 + n * 88
+        d = 0.3 + n * 0.5
+        body += ill_card(60, y, name, 80, d)
+        body += f'<g {fx("fade", d + 0.2)}>' + label(132, y + 10, text, 28, WHITE, 700, "start") + "</g>"
+        body += f'<g {fx("fade", d + 0.5)}><text x="1140" y="{y + 16}" font-size="44" font-weight="700" fill="{WHITE}" text-anchor="end">{number}</text></g>'
+    body += f'<line x1="40" y1="374" x2="1140" y2="374" stroke="{LINE}" stroke-width="2"/>'
+    body += (
+        f'<g {fx("up", 2.6)}>' + label(40, 440, "生成テストが見つけた見逃し", 28, GRAY, 700, "start")
+        + f'<text x="1140" y="446" font-size="56" font-weight="700" text-anchor="end"><tspan fill="{RED}">532件</tspan><tspan fill="{GRAY}" font-size="40"> → </tspan><tspan fill="{GRN}">0件</tspan></text></g>'
+    )
+    body += credit(1180, 496)
+    return svg(1180, 496, body, u)
 FIGURES = {
     "s4-tools": fig_tools,
     "s7-agree": fig_agree,
@@ -525,6 +606,9 @@ FIGURES = {
     "s7-booleans": fig_booleans,
     "s8-failclosed": fig_failclosed,
     "s10-summary": fig_summary,
+    "s11-threat": fig_threat,
+    "s12-model": fig_model,
+    "s13-checks": fig_checks,
 }
 
 
