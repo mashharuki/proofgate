@@ -117,7 +117,7 @@ synthで止める、権限昇格の道
 
 # 2つの実装が食い違えば止める
 
-<p class="lead">TypeScript が出した4つの真偽値を、Lean が検査します。</p>
+<p class="lead">iam:PassRole の経路は、Lean もモデルから結果を計算し、TypeScript の結果と照合します。</p>
 
 ![w:1180](images/s7-agree.svg)
 
@@ -169,9 +169,9 @@ synthで止める、権限昇格の道
 <!-- _class: image-full -->
 <!-- _header: 補足 -->
 
-# Leanが見るのは4つの○×
+# 4つの条件がそろうと UNSAFE
 
-<p class="lead">TypeScript が計算した4つの真偽値を、Lean が検査します。</p>
+<p class="lead">iam:PassRole の経路は、Lean がこの4条件をモデルから計算します。ほかの2形は、TypeScript が出した真偽値を Lean が検査します。</p>
 
 ![w:1180](images/s7-booleans.svg)
 

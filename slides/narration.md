@@ -6,7 +6,7 @@
 - スライド2を削除し、順序は 1, 3〜8, 10, 9, 動画 とする（提案。承認待ち。`deck.md` はまだ直していない）。
 - 英語の語数は、1秒あたり約2.3語までに抑えた（合成音声の標準速度で、聞き取りやすい速さ）。
 - 動画の部分は、画面の字幕をそのままナレーションにする（すでに短く平易な英語）。
-- 「Lean が証明する」とは言わない。Lean は TypeScript が出した4つの真偽値を検査する（`docs/ASSUMPTIONS.md`）。
+- 「Lean が証明する」とは言わない。`iam:PassRole` の経路では、Lean がモデルから検出結果を計算し、TypeScript の結果と照合する。ほかの2形（既存リソースの書き換え、PG-IAM-005）では、TypeScript が出した真偽値を Lean が検査する（`docs/ASSUMPTIONS.md`、`docs/PROOFS.md`）。モデルを作るのは TypeScript なので、「Lean が独立に安全を証明する」とも言わない。
 - 合成音声での読み: `PG-IAM-004` は「P G, I A M, zero zero four」と読ませる（ハイフンで切る）。`S3` は「S three」。`SCP` は「S C P」。
 
 ## A. スライド部分（約73秒）
@@ -41,16 +41,17 @@
 - English (32 words): A path needs four things: pass a role, launch a service, the role's trust policy allows the service to assume it, and the role reaches the bucket. All four together mean PG-IAM-004.
 
 ### 6. 2つの実装が食い違えば止める（10秒）
-- 日本語: 同じモデルを、TypeScript と Lean 4 が別々に判定します。Lean が見るのは、4つの真偽値です。食い違えば、止めます。
-- English (20 words): TypeScript and Lean 4 judge the same model separately. Lean checks four true-or-false values. If they disagree, ProofGate stops.
+- 日本語: 同じモデルを、TypeScript と Lean 4 が別々に判定します。ロールを渡す経路では、Lean が検出結果を自分で計算します。食い違えば、止めます。
+- English (22 words): TypeScript and Lean 4 judge the same model separately. For role-passing paths, Lean computes the findings itself. If they disagree, ProofGate stops.
 
 ### 7. 分からないものは通さない（8秒）
 - 日本語: 読めない構文や、判定の食い違いも止めます。PG-IAM-003 です。
 - English (15 words): ProofGate also stops what it does not understand. Unsupported syntax or a disagreement gives PG-IAM-003.
 
 ### 8. 検証（11秒）
-- 日本語: 公開されている91の昇格経路で試しました。60件を検出します。ロールを渡す形は47件中46件です。残り31件は、今はまだ扱っていない形です。
-- English (23 words): We tried 91 public escalation paths. ProofGate found 60. That includes 46 of 47 role-passing paths. The other 31 are not handled yet.
+- 日本語: 公開されている91の昇格経路で試しました。60件を検出します。ロールを渡す形は47件中46件です。攻撃の前提を再現しただけで、成立までは見ていません。残り31件は、今はまだ扱っていない形です。
+- English (25 words): We tried 91 public paths. ProofGate found 60, including 46 of 47 role-passing paths. We test preconditions only. The other 31 are not handled yet.
+- 60件は、各経路の攻撃の前提を2つのロールのモデルで再現して指摘できた件数。実際に攻撃が成立するかは見ていない（`README.md`、`tests/pathfinding-benchmark.test.ts`）。
 - 注意: 「対象外のため」とは言わない。今後の対応を約束しない（`deck-notes.md`）。
 
 ### 10. まとめ（8秒）
@@ -88,7 +89,7 @@
 | 90〜94秒 | Lean checks the finite model built from the synthesized CDK template. | 11 |
 
 - 5秒あたり 16語の行（70〜75秒）が最長で、約3.2語/秒。合成音声の速度を少し上げるか、行を短くする必要がある。「Then we wrote a spec for a missed case: access to part of a bucket.」（14語）にすると収まる。
-- 最後の行は、スライド6の説明（Lean は有限のモデルを検査する）と重なる。動画の最後は、リンクの紹介（`github.com/mashharuki/proofgate`、バージョン 1.2.0）に変えるほうが、締めとして自然。
+- 最後の行は、スライド6の説明（Lean は有限のモデルを検査する）と重なる。動画の最後は、リンクの紹介（`github.com/mashharuki/proofgate`、バージョン 1.3.1）に変えるほうが、締めとして自然。
 - 動画の字幕の2つ目の画面（5〜10秒）は、動画の画面の見出しと合わせて、CI の結果を見せる時間。
 
 ## C. 英語を作るときの決まり
