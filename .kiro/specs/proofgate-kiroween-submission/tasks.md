@@ -77,12 +77,12 @@ Rules for every task: no rule, matcher, or verdict changes; no dependency or too
   - [x] 13.0 (revision 7, R6.6) Trial Part 2 is ready: `docs/submission/trial-part2.md`, `examples/trial-app/src/part2.ts` (starter), guide section 9, sheet and protocol updated, 8 reference solutions with predictions written first (`data/predictions-part2.txt`) and a run that matched all 8 (`data/results-2026-11-29-part2.txt`, `pnpm --filter @proofgate-cdk/trial-app part2:solutions`). `tests/trial-part2.test.ts` checks the files; a CI step runs the 8 solutions.
   - [ ] 13.1 Kiro records the results in `trial-results.md` exactly as received, with the version or commit used.
   - [ ] 13.2 Kiro maps each observed confusion to the candidates C1 to C4 (design 4), smallest first, and proposes changes with the observation each one answers.
-- [ ] 14. **Checkpoint 7.** The user decides: no product change (1.3.1 stays the submission version), or a product change released as 1.3.2 (then Steps 3 and 4.1 to 4.5 repeat for 1.3.2 by 12-02). Before revisions 5 to 7 this text named 1.2.0 and 1.2.1, then 1.3.0 and 1.3.1. Guide-only and example-only changes (C3, C4) need no release.
+- [x] 14. **Checkpoint 7.** (2026-11-29: the user chose to release 1.3.2 before the trials; it is published and is the submission version, revision 8. A product change after the trials would be 1.3.3.) The user decides: no product change (1.3.1 stays the submission version), or a product change released as 1.3.2 (then Steps 3 and 4.1 to 4.5 repeat for 1.3.2 by 12-02). Before revisions 5 to 7 this text named 1.2.0 and 1.2.1, then 1.3.0 and 1.3.1. Guide-only and example-only changes (C3, C4) need no release.
 
 ## Step 8: Video and submission (R11, R12)
-- [ ] 15. Create branch `submission/step-8-video`.
-  - [ ] 15.1 `docs/submission/video-script.md` (design 9), with every output taken from a run of the submission version on the day the script is written.
-  - [ ] 15.2 A recording list: the commands in order, the terminal size and font, the lines to highlight, the diff, the Kiro evidence to show.
+- [x] 15. Create branch `submission/step-8-video`.
+  - [x] 15.1 (draft, 2026-11-29; the user's slides plus demo clip are the structure) `docs/submission/video-script.md` (design 9), with every output taken from a run of the submission version on the day the script is written.
+  - [x] 15.2 (in the same file) A recording list: the commands in order, the terminal size and font, the lines to highlight, the diff, the Kiro evidence to show.
 - [ ] 16. **Checkpoint 8.** The user records the video (under 3 minutes), uploads it to YouTube as public, and runs the one-viewer check (R11.4); Kiro records the result only as the user reports it.
 - [ ] 17. Final check (Kiro, on the submission day): the repository, the guide, the codespace entry, the CI runs, and the npm version agree; the submission checklist in `.kiro/steering/kiroween.md` is ticked from evidence.
 - [ ] 18. **Checkpoint 9.** The user checks the links from a logged-out browser and submits on Devpost by Dec 4 JST.

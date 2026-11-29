@@ -89,7 +89,7 @@
 | 90〜94秒 | Lean checks the finite model built from the synthesized CDK template. | 11 |
 
 - 5秒あたり 16語の行（70〜75秒）が最長で、約3.2語/秒。合成音声の速度を少し上げるか、行を短くする必要がある。「Then we wrote a spec for a missed case: access to part of a bucket.」（14語）にすると収まる。
-- 最後の行は、スライド6の説明（Lean は有限のモデルを検査する）と重なる。動画の最後は、リンクの紹介（`github.com/mashharuki/proofgate`、バージョン 1.3.1）に変えるほうが、締めとして自然。
+- 最後の行は、スライド6の説明（Lean は有限のモデルを検査する）と重なる。動画の最後は、リンクの紹介（`github.com/mashharuki/proofgate`、バージョン 1.3.2）に変えるほうが、締めとして自然。
 - 動画の字幕の2つ目の画面（5〜10秒）は、動画の画面の見出しと合わせて、CI の結果を見せる時間。
 
 ## C. 英語を作るときの決まり
