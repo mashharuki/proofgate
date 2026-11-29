@@ -2,14 +2,14 @@
 # ProofGate narration script (Japanese key points, then plain English)
 
 前提 / Assumptions
-- 3分以内の1本にする。スライド約73秒 + 動画 93.6秒 = 約167秒（余裕 約13秒）。
+- 3分以内の1本にする。スライド約81秒 + 動画 93.6秒 = 約175秒（余裕 約5秒）。検証の4つの物差しのスライド（7a、8秒）を足したため、余裕が減った。
 - スライド2を削除し、順序は 1, 3〜8, 10, 9, 動画 とする（提案。承認待ち。`deck.md` はまだ直していない）。
 - 英語の語数は、1秒あたり約2.3語までに抑えた（合成音声の標準速度で、聞き取りやすい速さ）。
 - 動画の部分は、画面の字幕をそのままナレーションにする（すでに短く平易な英語）。
 - 「Lean が証明する」とは言わない。`iam:PassRole` の経路では、Lean がモデルから検出結果を計算し、TypeScript の結果と照合する。ほかの2形（既存リソースの書き換え、PG-IAM-005）では、TypeScript が出した真偽値を Lean が検査する（`docs/ASSUMPTIONS.md`、`docs/PROOFS.md`）。モデルを作るのは TypeScript なので、「Lean が独立に安全を証明する」とも言わない。
 - 合成音声での読み: `PG-IAM-004` は「P G, I A M, zero zero four」と読ませる（ハイフンで切る）。`S3` は「S three」。`SCP` は「S C P」。
 
-## A. スライド部分（約73秒）
+## A. スライド部分（約81秒）
 
 | # | 見出し | 秒 | 語数の上限 |
 |---|---|---|---|
@@ -19,6 +19,7 @@
 | 5 | 4つそろうと道ができる | 12 | 27 |
 | 6 | 2つの実装が食い違えば止める | 10 | 23 |
 | 7 | 分からないものは通さない | 8 | 18 |
+| 7a | 検証は、4つの物差しで確かめた | 8 | 18 |
 | 8 | 公開されている91の昇格経路で試した | 11 | 25 |
 | 10 | 経路ごと、デプロイ前に止める（限界と次） | 8 | 18 |
 | 9 | 中扉 | 3 | 7 |
@@ -48,6 +49,10 @@
 - 日本語: 読めない構文や、判定の食い違いも止めます。PG-IAM-003 です。
 - English (15 words): ProofGate also stops what it does not understand. Unsupported syntax or a disagreement gives PG-IAM-003.
 
+### 7a. 検証の4つの物差し（8秒）
+- 日本語: 確かめ方は4つです。本物のIAM、生成テスト、現実的なスタック、公開の91経路。
+- English (17 words): We checked it four ways: real IAM observations, generated tests, realistic stacks, and 91 public paths.
+- 画面の下の「532件 → 0件」は読まない。動画の後半（75〜90秒）で話すので、重複を避ける。
 ### 8. 検証（11秒）
 - 日本語: 公開されている91の昇格経路で試しました。60件を検出します。ロールを渡す形は47件中46件です。攻撃の前提を再現しただけで、成立までは見ていません。残り31件は、今はまだ扱っていない形です。
 - English (25 words): We tried 91 public paths. ProofGate found 60, including 46 of 47 role-passing paths. We test preconditions only. The other 31 are not handled yet.
