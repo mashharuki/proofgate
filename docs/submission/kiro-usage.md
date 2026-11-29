@@ -8,23 +8,24 @@ All the work described here was done in **Kiro IDE**, from 2026-11-18 on. Kiro C
 
 ## Spec-driven development
 
-Seven specs live under [`.kiro/specs/`](../../.kiro/specs/), each with `requirements.md`, `design.md`, and `tasks.md`, next to one research folder. The workflow was the same every time:
+Eight specs live under [`.kiro/specs/`](../../.kiro/specs/), each with `requirements.md`, `design.md`, and `tasks.md`, next to one research folder. The workflow was the same every time:
 
 - The user approves each document before the next one is written.
 - `tasks.md` has checkpoints where Kiro stops and reports.
-- Each step goes on its own branch and becomes its own pull request. The user approves every merge: 48 merge commits so far.
+- Each step goes on its own branch and becomes its own pull request. The user approves every merge: more than 80 merge commits so far.
 - Rules that every spec repeats: tests first, with the failing run recorded; predictions committed before the run; changes may only add findings, unless the user approves otherwise.
 
-| Spec                                                                                      | What it produced                                                                                                                     |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| [`proofgate-verification-hardening`](../../.kiro/specs/proofgate-verification-hardening/) | an independent oracle and generated tests that compare the oracle, the TypeScript evaluator, and Lean; three defects found and fixed |
-| [`proofgate-real-stack-validation`](../../.kiro/specs/proofgate-real-stack-validation/)   | 14 realistic CDK Patterns with an expected table and a runner (`pnpm real-stacks`)                                                   |
-| [`proofgate-cdk-construct-support`](../../.kiro/specs/proofgate-cdk-construct-support/)   | reading `Fn::Join`, `Ref`, `GetAtt`, managed policies, and unnamed roles, which ordinary CDK code produces                           |
-| [`proofgate-brushup`](../../.kiro/specs/proofgate-brushup/)                               | AWS tables generated from the AWS Service Reference (879 launch actions); launch services beyond Lambda; 44 S3 object actions        |
-| [`proofgate-direction-research`](../../.kiro/specs/proofgate-direction-research/)         | the raw notes of three research sub-agents; the analysis is [`direction-research.md`](../../.kiro/steering/direction-research.md)    |
-| [`proofgate-implicit-role-paths`](../../.kiro/specs/proofgate-implicit-role-paths/)       | paths without `iam:PassRole` (changing an existing Lambda function, CodeBuild project, or state machine)                             |
-| [`proofgate-self-escalation`](../../.kiro/specs/proofgate-self-escalation/)               | the rule `PG-IAM-005` (a role that can change IAM itself) and a third Lean structure                                                 |
-| [`proofgate-kiroween-submission`](../../.kiro/specs/proofgate-kiroween-submission/)       | this submission: the demo on one stack, the guide, the release, Codespaces, the comparison                                           |
+| Spec                                                                                      | What it produced                                                                                                                                                             |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`proofgate-verification-hardening`](../../.kiro/specs/proofgate-verification-hardening/) | an independent oracle and generated tests that compare the oracle, the TypeScript evaluator, and Lean; three defects found and fixed                                         |
+| [`proofgate-real-stack-validation`](../../.kiro/specs/proofgate-real-stack-validation/)   | 14 realistic CDK Patterns with an expected table and a runner (`pnpm real-stacks`)                                                                                           |
+| [`proofgate-cdk-construct-support`](../../.kiro/specs/proofgate-cdk-construct-support/)   | reading `Fn::Join`, `Ref`, `GetAtt`, managed policies, and unnamed roles, which ordinary CDK code produces                                                                   |
+| [`proofgate-brushup`](../../.kiro/specs/proofgate-brushup/)                               | AWS tables generated from the AWS Service Reference (879 launch actions); launch services beyond Lambda; 44 S3 object actions                                                |
+| [`proofgate-direction-research`](../../.kiro/specs/proofgate-direction-research/)         | the raw notes of three research sub-agents; the analysis is [`direction-research.md`](../../.kiro/steering/direction-research.md)                                            |
+| [`proofgate-implicit-role-paths`](../../.kiro/specs/proofgate-implicit-role-paths/)       | paths without `iam:PassRole` (changing an existing Lambda function, CodeBuild project, or state machine)                                                                     |
+| [`proofgate-self-escalation`](../../.kiro/specs/proofgate-self-escalation/)               | the rule `PG-IAM-005` (a role that can change IAM itself) and a third Lean structure                                                                                         |
+| [`proofgate-lean-evaluator`](../../.kiro/specs/proofgate-lean-evaluator/)                 | Lean computes the `iam:PassRole` findings and proves the computation equal to a rule over request strings; a certificate per stack; time limits; the releases 1.2.1 to 1.3.1 |
+| [`proofgate-kiroween-submission`](../../.kiro/specs/proofgate-kiroween-submission/)       | this submission: the demo on one stack, the guide, the release, Codespaces, the comparison                                                                                   |
 
 Compared with prompting without a spec: the checkpoints made Kiro stop where its own plan was wrong. Two examples: the submission spec's requirements contradicted the trial dates, so Kiro offered two options instead of picking one; and the self-escalation prediction for RS-70 failed, described below.
 
@@ -93,3 +94,7 @@ From 1.3.0, TypeScript writes the model of the synthesized CloudFormation as a L
 ## What writing the rule as a proof found
 
 Before 1.3.0, Lean only took the conjunction of four Booleans that TypeScript had computed, so nearly all of the reasoning was in TypeScript and the check that "TypeScript and Lean agree" was close to empty. Kiro and the author moved the computation into Lean and stated the rule over strings first, then proved that the computation equals it. Writing the rule over strings, without any pattern intersection, found a real false negative in the published 1.2.0: a PassRole Resource without the substring `:role/` (for example `arn:aws:iam::123456789012:*`) was never read as denoting a role, although the real IAM engine matches it (three observations of 2026-11-21). A stack with that Resource passed the gate. It was fixed first and on its own (1.2.1), the earlier algorithms were written in Lean, and `legacy_passrole_unsound` proves that they miss what the rule has.
+
+## Two more bugs found in our own releases
+
+After 1.2.1, two more defects of published versions were found by measuring, not by reading the code. A scale measurement showed that 1.3.0 could keep `cdk synth` waiting for ever with about 50 roles that can pass each other; 1.3.1 added time limits that end in a rejection and a faster method above 24 passable pairs. A fictional shop application written the ordinary way showed that 1.3.1 rejected every stack with a Step Functions `EcsRunTask`, because CDK writes its Resource with `Fn::Select`; 1.3.2 reads it, and the fix can add findings but removes none. The evaluation was set up with the predictions committed first, and the results, including the first result (all 27 variants rejected as written), are in `examples/scale-stacks/REPORT.md`.
