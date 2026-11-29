@@ -38,7 +38,8 @@
 
 ### 5. 道ができる条件（12秒）
 - 日本語: 道には4つの条件があります。ロールを渡せる。サービスを起動できる。そのサービスがロールを信頼する。ロールがバケットに届く。全部そろうと、PG-IAM-004 です。
-- English (32 words): A path needs four things: pass a role, launch a service, the role's trust policy allows the service to assume it, and the role reaches the bucket. All four together mean PG-IAM-004.
+- English (24 words): A path needs four things: pass a role, launch a service, trust from the role, and access to the bucket. All four mean PG-IAM-004.
+- 32語（2.7語/秒）から短くした。全体の台本は `docs/submission/video-script.md`。
 
 ### 6. 2つの実装が食い違えば止める（10秒）
 - 日本語: 同じモデルを、TypeScript と Lean 4 が別々に判定します。ロールを渡す経路では、Lean が検出結果を自分で計算します。食い違えば、止めます。
@@ -75,21 +76,21 @@
 | 15〜20秒 | PG-IAM-004 stops synthesis before the change can ship. | 8 |
 | 20〜25秒 | With ProofGate still enabled, synthesis succeeds. | 7 |
 | 25〜35秒 | ProofGate is an AWS CDK validation plugin for platform and security engineers. | 12 |
-| 35〜40秒 | It checks a model of the synthesized template with Lean and reports findings during synthesis. | 15 |
+| 35〜40秒 | For role-passing paths, Lean computes the findings from the model. | 10 |
 | 40〜45秒 | （字幕なし。コード画面。無音か、短い説明を足す） | |
 | 45〜50秒 | This policy uses a variable that ProofGate cannot evaluate. | 10 |
 | 50〜55秒 | PG-IAM-003 blocks synthesis when that input is unsupported. | 8 |
 | 55〜60秒 | In a local rerun, we restrict the policy to one demo folder. | 12 |
 | 60〜65秒 | With ProofGate enabled, synthesis exits with code zero. | 9 |
 | 65〜70秒 | In Kiro IDE, we used the AWS Documentation MCP to study the rules. | 13 |
-| 70〜75秒 | Then we wrote a spec for a case we had missed: access to part of a bucket. | 16 |
+| 70〜75秒 | Then we specified a missed case: access to part of a bucket. | 12 |
 | 75〜80秒 | The generated test suite started with 532 missed-path failures. | 10 |
 | 80〜85秒 | After fixing the question-mark wildcard, 178 failures remained. | 9 |
-| 85〜90秒 | Fixing how we counted access to part of a bucket brought that to zero. | 14 |
-| 90〜94秒 | Lean checks the finite model built from the synthesized CDK template. | 11 |
+| 85〜90秒 | Fixing the bucket-prefix count brought that to zero. | 8 |
+| 90〜94秒 | ProofGate 1.3.2 is on npm and GitHub. | 7 |
 
-- 5秒あたり 16語の行（70〜75秒）が最長で、約3.2語/秒。合成音声の速度を少し上げるか、行を短くする必要がある。「Then we wrote a spec for a missed case: access to part of a bucket.」（14語）にすると収まる。
-- 最後の行は、スライド6の説明（Lean は有限のモデルを検査する）と重なる。動画の最後は、リンクの紹介（`github.com/mashharuki/proofgate`、バージョン 1.3.2）に変えるほうが、締めとして自然。
+- 字幕の行ごとの語数と速度は `docs/submission/video-script.md` の表にある。2.3語/秒を超える行は、動画の3行（55〜60秒、65〜70秒、70〜75秒）と、まとめ・中扉の2行。超え方は最大0.3語/秒。
+- 最後の行は、スライド6と重ならないように、リンクと版の紹介に変えた（1.3.2）。
 - 動画の字幕の2つ目の画面（5〜10秒）は、動画の画面の見出しと合わせて、CI の結果を見せる時間。
 
 ## C. 英語を作るときの決まり

@@ -4,17 +4,51 @@ Submission version: **1.3.2** on npm. Every output below was taken on 2026-11-29
 
 Status: draft by Kiro. The user records and uploads. The check by one viewer who is not a cloud specialist (R11.4) is **not verified** until the user reports it.
 
-## What the video is made of
+## Full script: slides, then the demo clip (about 2 minutes 55 seconds)
 
-The user's plan (`slides/narration.md`, `slides/deck-notes.md`) is the structure, not the one-clip plan of the design:
+The structure is the user's plan (`slides/narration.md`): ten slide pages of the main flow, then the demo clip. The slides part is about 81 s, the clip about 94 s, the total about 175 s, with 5 s to spare under the limit of 3 minutes. I have not watched the recording: the clip rows come from the notes in `slides/narration.md` (read by OCR every 5 seconds), so check the times against the clip before editing. The text in the third column is the narration, and for the clip it is also the subtitle.
 
-| Part                    | Length      | Source                                                                                  |
-| ----------------------- | ----------- | --------------------------------------------------------------------------------------- |
-| Slides 1, 3 to 8, 10, 9 | about 73 s  | `slides/deck.md`, rebuilt for 1.3.x (PR #67)                                            |
-| Demo clip               | about 94 s  | the recording `slides/out/proofgate-kiroween-demo-recording-cut.mp4`, English subtitles |
-| Total                   | about 167 s | under the limit of 3 minutes, about 13 s spare                                          |
+| Time         | Screen                                                                        | Narration (English)                                                                                                                                  | Words | Words per second |
+| ------------ | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ---------------- |
+| 0:00 to 0:04 | Cover: "ProofGate synth で止める、権限昇格の道"                               | ProofGate stops privilege escalation paths at synth time.                                                                                            | 8     | 2.0              |
+| 0:04 to 0:13 | Page 2: ordinary permissions, one by one, then joined (key, function, bucket) | Each permission looks normal alone. But together, a developer can reach a protected bucket through Lambda.                                           | 16    | 1.8              |
+| 0:13 to 0:21 | Page 3: existing tools report per policy; ProofGate shows the path            | The checks we ran reported policy-level findings. ProofGate showed the path to the protected bucket.                                                 | 15    | 1.9              |
+| 0:21 to 0:33 | Page 4: four conditions make a path                                           | A path needs four things: pass a role, launch a service, trust from the role, and access to the bucket. All four mean PG-IAM-004.                    | 24    | 2.0              |
+| 0:33 to 0:43 | Page 5: two implementations must agree                                        | TypeScript and Lean 4 judge the same model separately. For role-passing paths, Lean computes the findings itself. If they disagree, ProofGate stops. | 22    | 2.2              |
+| 0:43 to 0:51 | Page 6: what is not understood is not passed                                  | ProofGate also stops what it does not understand. Unsupported syntax or a disagreement gives PG-IAM-003.                                             | 15    | 1.9              |
+| 0:51 to 0:59 | Page 7: four ways of checking (58, 2,000, 84, 60/91; 532 to 0)                | We checked it four ways: real IAM observations, generated tests, realistic stacks, and 91 public paths.                                              | 16    | 2.0              |
+| 0:59 to 1:10 | Page 8: 91 public paths, bars 46/47, 6/22, 6/14, 2/8, total 60/91             | We tried 91 public paths. ProofGate found 60, including 46 of 47 role-passing paths. We test preconditions only. The other 31 are not handled yet.   | 25    | 2.3              |
+| 1:10 to 1:18 | Page 9: closing: not covered yet, next                                        | Not covered yet: S C P s, permissions boundaries, and role chains. Role chains and data perimeters come next.                                        | 19    | 2.4 (over)       |
+| 1:18 to 1:21 | Page 10: divider "止まったら、どう直す？"                                     | Once blocked, how do you fix it?                                                                                                                     | 7     | 2.3 (over)       |
+| 1:21 to 1:26 | Clip: heading "Would you approve this CDK change?"                            | Would you approve this CDK change?                                                                                                                   | 6     | 1.2              |
+| 1:26 to 1:31 | Clip: public CI, the same stack, customer data                                | Would you approve it for a stack that handles customer data?                                                                                         | 11    | 2.2              |
+| 1:31 to 1:36 | Clip: gated synth fails (scene 1, record again) **[record again]**            | ProofGate finds an IAM path to the protected bucket.                                                                                                 | 9     | 1.8              |
+| 1:36 to 1:41 | Clip: `PG-IAM-004`, exit 1 **[record again]**                                 | PG-IAM-004 stops synthesis before the change can ship.                                                                                               | 8     | 1.6              |
+| 1:41 to 1:46 | Clip: fixed stack, exit 0 **[record again]**                                  | With ProofGate still enabled, synthesis succeeds.                                                                                                    | 6     | 1.2              |
+| 1:46 to 1:56 | Clip: overview picture                                                        | ProofGate is an AWS CDK validation plugin for platform and security engineers.                                                                       | 12    | 1.2              |
+| 1:56 to 2:01 | Clip: overview picture (subtitle replaced)                                    | For role-passing paths, Lean computes the findings from the model.                                                                                   | 10    | 2.0              |
+| 2:01 to 2:06 | Clip: code screen, no subtitle                                                | (none)                                                                                                                                               | 0     | 0.0              |
+| 2:06 to 2:11 | Clip: new CDK app in Kiro IDE, policy variable                                | This policy uses a variable that ProofGate cannot evaluate.                                                                                          | 9     | 1.8              |
+| 2:11 to 2:16 | Clip: `PG-IAM-003`                                                            | PG-IAM-003 blocks synthesis when that input is unsupported.                                                                                          | 8     | 1.6              |
+| 2:16 to 2:21 | Clip: Resource restricted to one folder                                       | In a local rerun, we restrict the policy to one demo folder.                                                                                         | 12    | 2.4 (over)       |
+| 2:21 to 2:26 | Clip: exit 0                                                                  | With ProofGate enabled, synthesis exits with code zero.                                                                                              | 8     | 1.6              |
+| 2:26 to 2:31 | Clip: Kiro IDE, AWS Documentation MCP                                         | In Kiro IDE, we used the AWS Documentation MCP to study the rules.                                                                                   | 13    | 2.6 (over)       |
+| 2:31 to 2:36 | Clip: spec for the missed case (subtitle shortened)                           | Then we specified a missed case: access to part of a bucket.                                                                                         | 12    | 2.4 (over)       |
+| 2:36 to 2:41 | Clip: generated tests, 532 failures                                           | The generated test suite started with 532 missed-path failures.                                                                                      | 9     | 1.8              |
+| 2:41 to 2:46 | Clip: after the `?` fix, 178                                                  | After fixing the question-mark wildcard, 178 failures remained.                                                                                      | 8     | 1.6              |
+| 2:46 to 2:51 | Clip: after the S3 fix, 0 (subtitle shortened)                                | Fixing the bucket-prefix count brought that to zero.                                                                                                 | 8     | 1.6              |
+| 2:51 to 2:55 | Clip: last frame (subtitle replaced): link and version                        | ProofGate 1.3.2 is on npm and GitHub.                                                                                                                | 7     | 1.9              |
 
-I have not watched the recording. The scene times below come from the notes in `slides/narration.md` (read by OCR every 5 seconds), so check them against the clip before editing.
+- Speed: the limit used in `slides/narration.md` is 2.3 words per second. Rows marked "(over)" are above it by at most 0.3 (the closing row, the divider, and three clip rows). Fix by a synthetic voice about 10% faster, or by cutting words in the clip subtitles. The average over the whole video is 1.85 words per second.
+- Changed from `slides/narration.md` in this version: page 4 (24 words instead of 32, which was 2.7 words per second), page 7 (new), and four clip rows (shorter or replaced, marked in the Screen column). Nothing else.
+- The words on screen that the narration does not read: the "532 → 0" line on page 7 (the clip says it at 2:31 to 2:51), and the credit line "イラスト：いらすとや".
+- The hook of R11.1 ("Would you approve it for a stack that handles customer data?") is at 1:21, after the slides. If you want it first, a cold open is possible without new material: put the clip rows 1:21 to 1:46 before the cover, then continue with the cover. The cost is that page 10 ("Once blocked, how do you fix it?") then follows a fix already shown. I have not done this; it is your decision.
+
+### Questions for the user
+
+1. Are the clip subtitles burned into the video, or a separate track? Four rows shorten or replace a subtitle; that needs a track you can edit, or a re-edit.
+2. Is the voice synthetic (as `slides/narration.md` assumes) or your own? The speed limit above is for a synthetic voice.
+3. (Answered.) The Documentation MCP line at 2:26 is supported: `.kiro/steering/kiroween.md` records its use on 2026-11-18 and 2026-11-19.
 
 ## What is out of date in the demo clip
 
