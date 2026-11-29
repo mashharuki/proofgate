@@ -9,6 +9,8 @@ Spec `proofgate-kiroween-submission`, R6. The user (the author of ProofGate) run
 - Two people who have written or reviewed AWS CDK code before. They have not worked on ProofGate and have not seen a ProofGate demo.
 - Each participant uses their own machine, or a GitHub Codespace once that entry exists.
 
+The message to send, the timetable of a session, and the consent questions are in [trial-invitation.md](trial-invitation.md).
+
 ## What the participant gets
 
 1. A link to `docs/GETTING_STARTED.en.md` in the repository.
