@@ -12,7 +12,7 @@ English | [日本語](README.ja.md)
 
 ## Short description
 
-A pre-deployment gate for AWS CDK. You declare in code which S3 buckets must stay out of reach, and during `cdk synth` ProofGate stops any IAM path to them, whichever service runs the role (Lambda, ECS, EC2, CodeBuild, Step Functions, and more). It works on any CDK app. Lean 4 computes the findings, and its kernel checks them against TypeScript's.
+ProofGate is a formal-verification-based security tool for AWS CDK. It detects unintended IAM access paths to protected S3 buckets and stops the deployment before it happens. The correctness of its results is machine-checked by Lean 4.
 
 ## Description
 
