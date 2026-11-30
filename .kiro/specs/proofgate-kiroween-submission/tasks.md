@@ -83,6 +83,6 @@ Rules for every task: no rule, matcher, or verdict changes; no dependency or too
 - [x] 15. Create branch `submission/step-8-video`.
   - [x] 15.1 (draft, 2026-11-29; the user's slides plus demo clip are the structure) `docs/submission/video-script.md` (design 9), with every output taken from a run of the submission version on the day the script is written.
   - [x] 15.2 (in the same file) A recording list: the commands in order, the terminal size and font, the lines to highlight, the diff, the Kiro evidence to show.
-- [ ] 16. **Checkpoint 8.** The user records the video (under 3 minutes), uploads it to YouTube as public, and runs the one-viewer check (R11.4); Kiro records the result only as the user reports it.
+- [ ] 16. (2026-11-29: the video is uploaded, public, 2 min 33 s, https://youtu.be/4JCRq6Zv5I0, read from YouTube's page; the one-viewer check of R11.4 is not reported yet, so the task stays open.) **Checkpoint 8.** The user records the video (under 3 minutes), uploads it to YouTube as public, and runs the one-viewer check (R11.4); Kiro records the result only as the user reports it.
 - [ ] 17. Final check (Kiro, on the submission day): the repository, the guide, the codespace entry, the CI runs, and the npm version agree; the submission checklist in `.kiro/steering/kiroween.md` is ticked from evidence.
 - [ ] 18. **Checkpoint 9.** The user checks the links from a logged-out browser and submits on Devpost by Dec 4 JST.

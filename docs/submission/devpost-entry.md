@@ -78,6 +78,10 @@ The eight files in `docs/submission/media/` are 1440 x 960 (3:2), 40 to 100 KB e
 
 The slides carry illustrations from irasutoya.com (image 05 and the appendix), used as a part of the design under the site's terms (20 illustrations or fewer per work, and the video must stay within the same limit).
 
+## Video demo link
+
+https://youtu.be/4JCRq6Zv5I0 (public on YouTube, 2 min 33 s, title "Kiroween2026 ProofGate demo").
+
 ## Category
 
 Frankenstein.
