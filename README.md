@@ -1,10 +1,14 @@
 # ProofGate
 
-**日本語:** [ProofGateをはじめる](docs/GETTING_STARTED.md)（1つのCDKスタックで、合成、拒否、修正、通過を、AWSアカウントなしで約10分で試せます）。
+**AWS CDKの`cdk synth`の中で動き、保護対象のS3バケットへ届くIAM権限昇格の経路を、デプロイの前に止めるプラグインです。** 最新版は1.3.2（npm）です。
 
-**English:** start with [Getting started with ProofGate](docs/GETTING_STARTED.en.md): one CDK stack that synthesizes, is rejected by ProofGate, is fixed, and passes, in about 10 minutes and without an AWS account.
+- **試す:** [ProofGateをはじめる](docs/GETTING_STARTED.md)（1つのCDKスタックで、合成、拒否、修正、通過を、AWSアカウントなしで約10分）。ブラウザだけで試すなら、リポジトリの **Code → Codespaces → Create codespace on main**。
+- **サイト（英語）:** https://mashharuki.github.io/proofgate/ （概要とクイックスタート）
+- **動画（2分33秒）:** https://youtu.be/4JCRq6Zv5I0
+- **npm:** [`@proofgate-cdk/cdk-plugin`](https://www.npmjs.com/package/@proofgate-cdk/cdk-plugin)
+- **スライド:** [日本語](slides/out/deck.pdf)、[English](slides/out/deck.en.pdf)
 
-**Site / サイト:** https://mashharuki.github.io/proofgate/ (overview and quick start / 概要とクイックスタート、英語)　**Video / 動画:** https://youtu.be/4JCRq6Zv5I0 (2:33)
+**English summary.** ProofGate is a validation plugin for AWS CDK. During `cdk synth` it reads the CloudFormation, builds a small model of roles, policies, trust, and the protected S3 buckets, and stops the synthesis when a principal can reach a protected bucket through another role (for example by passing a role to a new Lambda function). For the `iam:PassRole` path, Lean 4 computes the findings from the model, proves the computation equal to a rule written over AWS request strings, and its kernel checks that its list equals the TypeScript list for each stack. Anything it cannot read is rejected (`PG-IAM-003`), never assumed safe. Start with [Getting started](docs/GETTING_STARTED.en.md) (one stack, four steps, no AWS account, about 10 minutes) or the [site](https://mashharuki.github.io/proofgate/). Lean checks a model that TypeScript builds; it does not prove IAM or CloudFormation semantics. Limits: [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md).
 
 ## 概要
 
@@ -15,7 +19,7 @@ ProofGateは、AWS CDKが生成したCloudFormationを解析し、危険なIAM�
 ![ProofGateのアーキテクチャ概念図](docs/images/proofgate-architecture-ja.png)
 
 > [!IMPORTANT]
-> ProofGateが現在検証するのは、すべてのIAMロールが一般的な意味で最小権限であることではありません。対応するCloudFormation・IAM構文と設定された保護対象バケットを前提として、上記の特定の権限昇格経路が存在しないことを検証します。
+> ProofGateが現在検証するのは、すべてのIAMロールが一般的な意味で最小権限であることではありません。対応するCloudFormation・IAM構文と設定された保護対象バケットを前提として、下に書く特定の権限昇格経路を検査し、見つけたら合成を止めます。Leanが検査するのは、TypeScriptが作ったモデルです。IAMやCloudFormationそのものの正しさを証明するものではありません。
 
 ## 解決しようとしている課題
 
@@ -47,6 +51,22 @@ LeanがIAMやCloudFormationの意味論全体を証明するとは主張しま�
 
 このリポジトリはKiroに依存しません。TypeScript、Lean 4、pnpm、およびAWS CDKの安定版`IPolicyValidationPlugin` APIを使用します。
 
+## 検証の結果
+
+数字はすべて、このリポジトリの文書か測定から取っています。
+
+| 何を確かめたか                                                                        | 結果                                                                                                                                                  |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 本物のIAMエンジンの判定（`iam:SimulateCustomPolicy`）をLeanの定理にして、規則と比べる | 58件（[証明](docs/PROOFS.md)）                                                                                                                        |
+| 生成テスト: 独立に書いたオラクル、TypeScript評価器、Leanの照合                        | 1回の実行で2,000件。初期版では532件の見逃しを見つけ、原因の2つの不具合を直して0件                                                                     |
+| 実際のCDKコードに近い構成。期待する結果を、実行の前にコミットした                     | 84構成（[結果](docs/REAL_STACKS.md)）。外れた予想は1件（RS-70）で、記録を訂正した                                                                     |
+| pathfinding.cloudの公開された昇格経路                                                 | 91経路中60件を指摘（ロールを渡す形は47件中46件）。攻撃の前提を2つのロールのモデルで再現しただけで、実際に攻撃が成立するかは見ていない                 |
+| 架空のショップアプリの27変種（`examples/scale-stacks`）                               | 1.3.2で、危険な15変種のうち14件を指摘し、安全な変種を拒否した件数は0。見逃した1件は、スタックをまたぐ経路                                             |
+| 自分たちの公開版の不具合                                                              | 3件を見つけて直した: `iam:PassRole`の見逃し（1.2.1）、ロールが多いと`cdk synth`が終わらない（1.3.1）、`EcsRunTask`を含むスタックの全体拒否（1.3.2）   |
+| 時間                                                                                  | デモのスタックで、拒否される合成が約5秒（ProofGateなしで約1.5秒）、直した後は約2秒。121ロール、約600KBのテンプレートで、29〜42秒（1.3.2より前の測定） |
+
+利用者による試用は、手順書（[`docs/submission/trial-protocol.ja.md`](docs/submission/trial-protocol.ja.md)）を用意しましたが、結果はまだありません。
+
 ## 必要な環境
 
 - Node.js 26以降（`.nvmrc`では26.13.1に固定）
@@ -70,6 +90,8 @@ pnpm --filter @proofgate-cdk/safe-app synth:proofgate
 # ProofGateはvulnerable-appをPG-IAM-004、終了コード1で拒否する
 pnpm --filter @proofgate-cdk/vulnerable-app synth:proofgate
 ```
+
+4つの手順（通常の合成、ProofGate付きで拒否、1つの文を削除、もう一度ProofGate付きで通過）を、まとめて実行して確かめるには、`pnpm demo:fix`です。このリポジトリのCIは、公開したnpmの版で、同じ4つの手順を毎回実行します（Actionsの「CI」、ジョブ「Demo with the published npm version」）。
 
 自動テスト一式は`pnpm test`で実行できます。生成テスト（独立したオラクルとLeanによる照合、CloudFormation断片の読み戻し）の実行方法と環境変数は、[`tests/pbt/README.md`](tests/pbt/README.md)（英語）を参照してください。
 
@@ -95,9 +117,15 @@ English: examples and data used for verification. `examples/real-stacks` has 84 
 
 ## 公開版と開発版
 
-npmの最新版は1.3.2（2026-11-29公開、4パッケージとも同じ版）で、このREADMEが説明する`main`の内容と同じです。1.3.2は、CDKがStep Functionsの`EcsRunTask`で書く`Fn::Select`（`Fn::Split`を含む）を読めるようにした修正です。それまでは、そのスタック全体が`PG-IAM-003`になっていました。1.3.0では、`iam:PassRole`の経路の指摘をLeanが自分で計算し、その計算が文字列で書いた規則と一致することを証明しています（[証明](docs/PROOFS.md)）。判定は1.2.1と変わりません。1.3.1は、ロールが多いスタックで`cdk synth`が止まり続ける問題の修正です（Leanの実行に時間制限を付け、渡せるロールの組が多いスタックは`native_decide`で検査し、方法を出力に表示します）。1.2.1は、`:role/`という文字列を含まない`iam:PassRole`のResource（`arn:aws:iam::123456789012:*`など）を見逃していた1.2.0の不具合の修正です。1.1.2からの変更は[CHANGELOG](CHANGELOG.md)の「1.2.0」「1.2.1」「1.3.0」「1.3.1」「1.3.2」にあります。主な追加は、Lambda以外の起動サービス（879の起動アクション）、`iam:PassRole`の要らない経路、ロール自身がIAMを書き換える経路（`PG-IAM-005`）と設定項目`allowedPolicyWriters`です。
+npmの最新版は1.3.2（2026-11-29公開、4パッケージとも同じ版）で、このREADMEが説明する`main`の内容と同じです。版ごとの変更は[CHANGELOG](CHANGELOG.md)にあります。要点は次のとおりです。
 
-English: npm has 1.3.2 (published 2026-11-29, the same version for all four packages), which is what this README describes. 1.3.2 reads the `Fn::Select` (of a literal list or a `Fn::Split`) that CDK writes for a Step Functions `EcsRunTask`; before, the whole stack was `PG-IAM-003`. In 1.3.0, Lean computes the findings of the `iam:PassRole` shape itself, and the computation is proved equal to a rule written over strings ([proofs](docs/PROOFS.md)); verdicts are the same as in 1.2.1. 1.3.1 fixes a hang with many roles that can pass each other (a time limit for Lean, and `native_decide` for such stacks, with the method shown). 1.2.1 fixes a missed path of 1.2.0: an `iam:PassRole` Resource without the literal `:role/` (for example `arn:aws:iam::123456789012:*`) was never counted. The changes from 1.1.2 are in the "1.2.0", "1.2.1", "1.3.0", "1.3.1", and "1.3.2" sections of the CHANGELOG.
+- 1.3.2: CDKがStep Functionsの`EcsRunTask`で書く`Fn::Select`（`Fn::Split`を含む）を読めるようにしました。それまでは、そのスタック全体が`PG-IAM-003`でした。
+- 1.3.1: ロールが多いスタックで`cdk synth`が終わらない問題の修正です。Leanの実行に時間制限（カーネル60秒、`native_decide`は300秒）を付け、超えたら`PG-IAM-003`で拒否します。渡せるロールの組が24を超えるスタックは、最初から`native_decide`で検査し、方法を出力に表示します。
+- 1.3.0: `iam:PassRole`の経路の指摘を、Leanが自分で計算します。その計算が、文字列で書いた規則と一致することを、すべてのモデルについて証明してあります（[証明](docs/PROOFS.md)）。判定は1.2.1と変わりません。
+- 1.2.1: `:role/`という文字列を含まない`iam:PassRole`のResource（`arn:aws:iam::123456789012:*`など）を数えていなかった、1.2.0の見逃しの修正です。
+- 1.2.0まで: Lambda以外の起動サービス（879の起動アクション）、`iam:PassRole`の要らない経路、ロール自身がIAMを書き換える経路（`PG-IAM-005`）、設定項目`allowedPolicyWriters`。
+
+English: npm has 1.3.2 (published 2026-11-29, the same version for all four packages), which is what this README describes; see the [CHANGELOG](CHANGELOG.md). 1.3.2 reads the `Fn::Select` that CDK writes for a Step Functions `EcsRunTask` (before, the whole stack was `PG-IAM-003`). 1.3.1 adds time limits to Lean (60 s for the kernel check, 300 s for `native_decide`; a run that exceeds them is `PG-IAM-003`) and uses `native_decide` from the start above 24 passable pairs of roles, with the method shown. 1.3.0 lets Lean compute the findings of the `iam:PassRole` shape itself, proved equal to a rule written over strings. 1.2.1 fixes a missed path of 1.2.0: an `iam:PassRole` Resource without the literal `:role/` was never counted.
 
 ## 公開パッケージ
 
@@ -140,7 +168,7 @@ Validations.of(app).addPlugins(
 
 ## 導入ガイド
 
-試用アプリ（[`examples/trial-app`](examples/trial-app/README.md)。npmの1.1.2と、このリポジトリの現在のコード）で確かめた手順と注意点です。項目8と9（PassRoleの要らない経路、`PG-IAM-005`）は、まだnpmに公開していない機能です。
+試用アプリ（[`examples/trial-app`](examples/trial-app/README.md)）と、1.3.2で確かめた手順と注意点です。くわしい手順は[ProofGateをはじめる](docs/GETTING_STARTED.md)にあります。
 
 1. **すべてのスタックが検査されます。** プラグインは、アプリの中のすべてのスタックのテンプレートを読みます。保護対象バケットの設定は、すべてのスタックで共通です。
 2. **保護対象バケットには、固定の名前とリテラルのARNを使います。** `protectedBucketArns`には`arn:aws:s3:::my-data`のような文字列を書きます。`bucket.bucketArn`はトークンなので使えません。バケットに`bucketName`を付けてください。名前のないバケットは、リテラルの保護対象バケットとは一致しないものとして読みます（`docs/ASSUMPTIONS.md`）。
@@ -162,7 +190,7 @@ Validations.of(app).addPlugins(
    - `Resource`のIAMポリシー変数（`${aws:username}`など）: 変数を使わない書き方にしてください。
    - 渡せて保護対象バケットに届くロールが、ProofGateの表にないサービスを信頼している: そのサービスがロールでコードを動かすかどうかを判断できないため拒否します。ロールを渡せないようにするか、バケットへのアクセスを外してください。
 6. **IAMリソースのないテンプレートは受理します。** 検査するプリンシパルがないからで、「安全と証明した」という意味ではありません。ネストしたスタック、`Transform`、`AWS::Serverless::`のリソースを含むテンプレートは拒否します。
-7. **モデルの外にあるもの**: SCP、Permissions Boundary、リソースポリシー、Explicit Deny、条件（`iam:PassedToService`など）、スタックやアカウントをまたぐ参照、Lambda、CodeBuild、Step Functions以外のサービスでの`iam:PassRole`の要らない経路、IAMユーザーとグループ、ロールの連鎖、デプロイ後のドリフトです。詳しくは[前提・信頼境界](docs/ASSUMPTIONS.md)を見てください。
+7. **モデルの外にあるもの**: SCP、Permissions Boundary、リソースポリシー、Explicit Deny、条件（`iam:PassedToService`など）、スタックやアカウントをまたぐ参照（デプロイ用のロールと、渡せるロールが別のスタックにあると、ProofGateは経路を見ません。同じスタックに置いてください）、Lambda、CodeBuild、Step Functions以外のサービスでの`iam:PassRole`の要らない経路、IAMユーザーとグループ、ロールの連鎖、デプロイ後のドリフトです。詳しくは[前提・信頼境界](docs/ASSUMPTIONS.md)を見てください。
 8. **PassRoleの要らない経路の直し方。** 保護対象バケットを読めるロールで動いているLambda関数、CodeBuildプロジェクト、ステートマシンを、主体が変更できると`PG-IAM-004`になります（文面は「`X` can change `Y` (`<action>`), which runs as `Z`」）。変更の権限を外すか、`Resource`をバケットに届かないリソースのARNに絞るか、ロールからバケットへのアクセスを外してください。チームが承知しているロールなら、`allowedPassRoleTargets`にそのロールの論理IDを入れると、この経路も許可します。関数のロールが`Fn::ImportValue`やパラメータで、テンプレートから特定できないときは、その関数を変更できる主体がいる場合に`PG-IAM-003`になります。関数のロールは、同じテンプレートのロールを`Fn::GetAtt`で参照してください。CDKの`Function`、`Project`、`StateMachine`を普通に使えば、そうなります。
 9. **IAMを書き換えるロールの直し方（`PG-IAM-005`）。** 文面は「`X` can write a policy to its own role (`iam:AttachRolePolicy`), so it can give itself access to ...」のようになります。`iam:PutRolePolicy`、`iam:AttachRolePolicy`、`iam:UpdateAssumeRolePolicy`、`iam:CreateRole`の権限を外すか、`Resource`をバケットに届かないロールのARNに絞ってください。`Action: "*"`の管理者ロールも指摘されます。管理者ロールは、検査するアプリとは別に置くことをおすすめします。ID管理のパイプラインのように、意図してIAMを書き換えるロールなら、その論理IDを`allowedPolicyWriters`に入れます。
 
@@ -180,10 +208,7 @@ English: an adoption guide checked with the trial app. A path without `iam:PassR
 
 ## 現在の対応範囲
 
-ProofGateは完全なIAM評価器ではありません。テンプレート内の`AWS::IAM::Role`、インラインポリシー、ロールに付けた`AWS::IAM::Policy`、表にある7件の管理ポリシー、`AWS::IAM::InstanceProfile`を読みます。`Resource`は、リテラル、`Fn::Join`、`Fn::Sub`、疑似パラメータ、同じテンプレートのバケット、ロール、Lambda関数、CodeBuildプロジェクト、ステートマシンへの`Ref`と`Fn::GetAtt`を読みます。それ以外は`PG-IAM-003`で拒否します。デプロイ制御として使用する前に、[対応するIAM構文](docs/SUPPORTED_IAM.md)と[前提・信頼境界](docs/ASSUMPTIONS.md)を確認してください。
+ProofGateは完全なIAM評価器ではありません。テンプレート内の`AWS::IAM::Role`、インラインポリシー、ロールに付けた`AWS::IAM::Policy`、表にある7件の管理ポリシー、`AWS::IAM::InstanceProfile`を読みます。`Resource`は、リテラル、`Fn::Join`、`Fn::Sub`、`Fn::Select`（リテラルの配列と`Fn::Split`）、疑似パラメータ、同じテンプレートのバケット、ロール、Lambda関数、CodeBuildプロジェクト、ステートマシンへの`Ref`と`Fn::GetAtt`を読みます。それ以外は`PG-IAM-003`で拒否します。デプロイ制御として使用する前に、[対応するIAM構文](docs/SUPPORTED_IAM.md)と[前提・信頼境界](docs/ASSUMPTIONS.md)を確認してください。
 
-以下は、版ごとの記録です。
-
-1.1.0では、これに加えて、Resourceの`Fn::Join`、疑似パラメータ、同じテンプレート内のバケットとロールへの`Ref`・`Fn::GetAtt`、管理ポリシー`AWSLambdaBasicExecutionRole`、信頼ポリシーの`Allow`に付いた`Condition`を読みます。実際のCDKコードに近い14の構成で試したところ、1.0.1では8件が未対応（`PG-IAM-003`）でした。主な原因は、管理ポリシー、リテラルではない`Resource`、信頼ポリシーの`Condition`です。1.1.0では、未対応は14件中1件（IAMポリシー変数）、実装の後に1回だけ試した別の8構成では1件（表にない管理ポリシー）です。これらは標本であり、ほかのプロジェクトで同じ結果になるとは限りません。結果の表は[実スタックでの試験結果](docs/REAL_STACKS.md)にあります。
-
+実際のCDKコードに近い構成での結果は、標本です。ほかのプロジェクトで同じ結果になるとは限りません。結果の表は[実スタックでの試験結果](docs/REAL_STACKS.md)にあります。
 ロールで動くリソース（Lambda関数、CodeBuildプロジェクト、ステートマシン）を主体が変更できる経路は、`iam:PassRole`がなくても検査します。ロールが自分でIAMを書き換えられる構成は`PG-IAM-005`です（`docs/SUPPORTED_IAM.md`）。IAMリソースを含まないテンプレート（ロールのないスタック）は、検査するプリンシパルがないため受理します。「証明済み」という意味ではありません（`docs/SUPPORTED_IAM.md`）。S3アクセスは、保護対象バケット内の一部（プレフィックスや単一オブジェクト）へのアクセスも検出します。オブジェクトの過去の版の読み取りと削除、ACLの変更、複製といったAction（44個）に加えて、バケットポリシーやACLを変えられるAction、複製とライフサイクルの設定も数えます（`docs/SUPPORTED_IAM.md`）。`Resource`にIAMポリシー変数（`${aws:username}`など）を含むStatementは評価せず、`PG-IAM-003`で拒否します。
