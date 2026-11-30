@@ -5,7 +5,7 @@ Paste each block into the field of the same name. Version: 1.3.2. Every number c
 ## Elevator pitch (200 characters at most; this one has 197)
 
 ```text
-ProofGate is a CDK validation plugin that stops IAM privilege-escalation paths to protected S3 buckets during cdk synth. Lean 4 computes the findings, and its kernel checks them against TypeScript.
+A CDK plugin: you declare which S3 buckets must stay out of reach, and it stops any IAM path to them (Lambda, ECS, EC2, CodeBuild and more) in cdk synth. Lean 4 computes and checks the findings.
 ```
 
 ## About the project (Markdown)

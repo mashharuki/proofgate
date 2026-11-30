@@ -12,7 +12,7 @@ English | [日本語](README.ja.md)
 
 ## Short description
 
-A pre-deployment gate for AWS CDK. During `cdk synth` it stops IAM privilege-escalation paths to protected S3 buckets. Lean 4 computes the findings, and its kernel checks them against TypeScript's.
+A pre-deployment gate for AWS CDK. You declare in code which S3 buckets must stay out of reach, and during `cdk synth` ProofGate stops any IAM path to them, whichever service runs the role (Lambda, ECS, EC2, CodeBuild, Step Functions, and more). It works on any CDK app. Lean 4 computes the findings, and its kernel checks them against TypeScript's.
 
 ## Description
 
@@ -34,7 +34,7 @@ How it was checked (details and limits in [docs/PROOFS.md](docs/PROOFS.md) and [
 - 60 of the 91 paths of pathfinding.cloud, which reproduces the preconditions of each path, not working attacks.
 - Three bugs in our own releases (1.2.1, 1.3.1, 1.3.2), found by these checks and fixed.
 
-Not modeled: SCPs, permissions boundaries, resource policies, explicit deny, conditions, role chains, IAM users and groups, and paths across stacks ([docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md)). Lean checks a model that TypeScript builds; it does not prove IAM or CloudFormation semantics.
+Not modeled: protected resources other than S3 buckets (the protected target is S3 only), SCPs, permissions boundaries, resource policies, explicit deny, conditions, role chains, IAM users and groups, and paths across stacks ([docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md)). Lean checks a model that TypeScript builds; it does not prove IAM or CloudFormation semantics.
 
 Built with Kiro IDE (specs, steering, a hook, MCP): [docs/submission/kiro-usage.md](docs/submission/kiro-usage.md). ProofGate does not depend on Kiro at runtime.
 
