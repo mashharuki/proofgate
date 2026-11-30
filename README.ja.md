@@ -12,7 +12,7 @@
 
 ## ショートディスクリプション
 
-AWS CDKのデプロイ前の検査です。`cdk synth`の中で、保護対象のS3バケットへ届くIAM権限昇格の経路を止めます。指摘はLean 4が計算し、そのカーネルが、TypeScriptの結果と一致することを検査します。
+AWS CDKのデプロイ前の検査です。守りたいS3バケットをコードで宣言すると、`cdk synth`の中で、そこへ届くIAMの経路を、ロールを動かすサービス（Lambda、ECS、EC2、CodeBuild、Step Functionsなど）を問わず止めます。どのCDKアプリにも使えます。指摘はLean 4が計算し、そのカーネルが、TypeScriptの結果と一致することを検査します。
 
 ## ディスクリプション
 
@@ -34,7 +34,7 @@ ProofGateは、CDKのValidation Pluginです。`cdk synth`が生成したCloudFo
 - pathfinding.cloudの91経路中60件。各経路の前提を再現したもので、実際の攻撃が成立するかは見ていない。
 - 自分たちの公開版の不具合3件（1.2.1、1.3.1、1.3.2）を、これらの検証で見つけて直した。
 
-モデルの外にあるもの: SCP、Permissions Boundary、リソースポリシー、Explicit Deny、条件、ロールの連鎖、IAMユーザーとグループ、スタックをまたぐ経路（[docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md)）。Leanが検査するのは、TypeScriptが作ったモデルです。IAMやCloudFormationの意味論を証明するものではありません。
+モデルの外にあるもの: S3バケット以外の保護対象（保護できる対象はS3だけです）、SCP、Permissions Boundary、リソースポリシー、Explicit Deny、条件、ロールの連鎖、IAMユーザーとグループ、スタックをまたぐ経路（[docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md)）。Leanが検査するのは、TypeScriptが作ったモデルです。IAMやCloudFormationの意味論を証明するものではありません。
 
 Kiro IDEで開発しました（spec、steering、フック、MCP）: [docs/submission/kiro-usage.md](docs/submission/kiro-usage.md)。ProofGate自体は、実行時にKiroに依存しません。
 

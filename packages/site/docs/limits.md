@@ -8,6 +8,7 @@ ProofGate answers one question: can a principal of the stack reach the protected
 
 ## Not modeled
 
+- Protected resources other than S3 buckets. The protected target is S3 only: DynamoDB tables, KMS keys, and secrets cannot be declared as protected.
 - Service control policies, permissions boundaries, and session policies.
 - Resource policies, explicit deny, and conditions such as `iam:PassedToService`.
 - Role chains through `sts:AssumeRole`.

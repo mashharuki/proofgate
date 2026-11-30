@@ -63,7 +63,7 @@ On the same stack, cdk-nag 3.1.0 (`AwsSolutionsChecks`) reports three wildcard f
 
 ## Limits
 
-- Not modeled: SCPs, permissions boundaries, resource policies, explicit deny, conditions, role chains, IAM users and groups, and changes after deployment.
+- Not modeled: protected resources other than S3 buckets (the protected target is S3 only), SCPs, permissions boundaries, resource policies, explicit deny, conditions, role chains, IAM users and groups, and changes after deployment.
 - Paths across stacks are not seen. ProofGate checks one template at a time; a deploy role in one stack and the roles it passes in another stack are not joined.
 - Lean proves that its computation equals a rule written over request strings, and checks each stack against it. The rule is our model of IAM, compared with 58 decisions of the real IAM engine. It does not prove IAM or CloudFormation semantics, the extractor, or the generated tables.
 - The extractor, the input normalization, and the generated tables are trusted. They are tested against an independent oracle.
