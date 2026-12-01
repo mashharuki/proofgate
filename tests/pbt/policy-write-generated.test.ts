@@ -13,6 +13,10 @@ import { createRng, type Rng } from "./support/prng.js";
 // (the evaluator ignores case on purpose; the oracle does not).
 // 別の乱数ストリームで、PG-IAM-005のモデルを作り、オラクル・評価器・Leanの一致を確かめます。
 const STREAM = 0x5e1f35c;
+// spec proofgate-coverage-expansion, Step 2: the credential-grant actions and user ARNs, on their own stream so that the Cases
+// of the first stream do not change.
+// ユーザーの資格情報を作る経路のアクションとユーザーのARNを、別のストリームで足します。最初のストリームのCaseは変わりません。
+const STREAM_CREDENTIALS = 0x5ce4ed5;
 const cfg = readConfig();
 const CASES = Math.min(cfg.cases, 600);
 const ACCOUNT = "123456789012";
@@ -34,12 +38,35 @@ const ACTIONS = [
   "s3:GetObject",
   "lambda:UpdateFunctionCode",
 ] as const;
+const CREDENTIAL_ACTIONS = [
+  "iam:CreateAccessKey",
+  "iam:CreateLoginProfile",
+  "iam:UpdateLoginProfile",
+  "iam:*AccessKey",
+  "iam:*LoginProfile",
+  "iam:ListAccessKeys",
+  "iam:DeleteAccessKey",
+  "iam:PutRolePolicy",
+  "iam:*",
+  "*",
+] as const;
+const USER_RESOURCES = [
+  "arn:aws:iam::*:user/*",
+  `arn:aws:iam::${ACCOUNT}:user/deploy-bot`,
+  `arn:aws:iam::${ACCOUNT}:user/ci/*`,
+  "arn:aws:iam::*:user/?",
+  `arn:aws:iam::${ACCOUNT}:group/admins`,
+  "arn:aws:s3:::user/x",
+  "deploy-bot",
+] as const;
 function resourcePatterns(
   rng: Rng,
   names: readonly (string | undefined)[],
   ids: readonly string[],
+  users = false,
 ): string[] {
   const pick = () => {
+    if (users && rng.chance(0.5)) return rng.pick(USER_RESOURCES);
     const i = rng.int(0, names.length - 1);
     const name = names[i] ?? `_generated_${ids[i]}`;
     return rng.pick([
@@ -58,8 +85,12 @@ function resourcePatterns(
   };
   return Array.from({ length: rng.int(1, 2) }, pick);
 }
-function buildCase(index: number): { model: StackModel; config: ProofGateConfig } {
-  const rng = createRng(cfg.seed ^ STREAM, index);
+function buildCase(
+  index: number,
+  credentials = false,
+): { model: StackModel; config: ProofGateConfig } {
+  const rng = createRng(cfg.seed ^ (credentials ? STREAM_CREDENTIALS : STREAM), index);
+  const actions = credentials ? [...ACTIONS, ...CREDENTIAL_ACTIONS] : ACTIONS;
   const count = rng.int(1, 3);
   const ids = ["RoleA", "RoleB", "RoleC"].slice(0, count);
   const names = NAMES.slice(0, count).map((n) => (rng.chance(0.25) ? undefined : n));
@@ -68,8 +99,8 @@ function buildCase(index: number): { model: StackModel; config: ProofGateConfig 
     for (let k = rng.int(1, 3); k > 0; k--) {
       statements.push({
         effect: "Allow",
-        actions: [rng.pick(ACTIONS)].concat(rng.chance(0.25) ? [rng.pick(ACTIONS)] : []),
-        resources: resourcePatterns(rng, names, ids),
+        actions: [rng.pick(actions)].concat(rng.chance(0.25) ? [rng.pick(actions)] : []),
+        resources: resourcePatterns(rng, names, ids, credentials),
         sourcePath: `Resources.${id}.Properties.Policies[0].PolicyDocument.Statement[${statements.length}]`,
       });
     }
@@ -107,8 +138,14 @@ function buildCase(index: number): { model: StackModel; config: ProofGateConfig 
   return { model: { version: "1", roles }, config };
 }
 
-describe("roles that change IAM themselves (generated, separate stream)", () => {
-  const cases = Array.from({ length: CASES }, (_, index) => ({ index, ...buildCase(index) }));
+describe.each([
+  ["roles that change IAM themselves (generated, separate stream)", false],
+  ["roles that change IAM themselves, with credential grants (generated, own stream)", true],
+] as const)("%s", (_title, credentials) => {
+  const cases = Array.from({ length: CASES }, (_, index) => ({
+    index,
+    ...buildCase(index, credentials),
+  }));
   it("the oracle and the evaluator agree on every Case, and both verdicts occur", () => {
     const seen = new Set<string>();
     for (const c of cases) {

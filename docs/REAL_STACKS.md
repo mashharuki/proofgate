@@ -259,6 +259,22 @@ npmから`@proofgate-cdk/cdk-plugin@1.1.1`を入れた、リポジトリの外�
 - pathfinding.cloudの91経路は、72件を指摘するようになりました（変更前60件）。増えたのは、予想した12件（`ssm-001`、`ssm-002`、`ec2-002`、`ec2instanceconnect-003`、`ec2-005`、`ecs-006`、`sagemaker-004`、`sagemaker-005`、`apprunner-002`、`batch-002`、`bedrock-002`、`bedrock-004`）です。受理は19件（`bedrock-007`、`glue-002`、`cloudformation-002`、`cloudformation-005`、`codedeploy-001`、`principal-access`の8件、`self-escalation`の6件）です。残りの穴は`docs/COVERAGE.md`にあります。
 - RS-89の正解は、実行中のタスクでECS Execが有効だと仮定しています（タスク定義からは見えません）。
 
+## ユーザーの資格情報を作る経路（RS-96〜RS-99、spec proofgate-coverage-expansion、Step 2、2026-11-30）
+
+3つのPatternの予想をコミットしてから（`credential-probe-predictions.json`）、`pnpm real-stacks --credentials`で試しました。変更前のコードでは3件とも受理でした（`credential-probe-baseline.json`）。
+
+| ID    | 構成                                                                     | 正解                   | 変更前   | 予想       | 結果       |
+| ----- | ------------------------------------------------------------------------ | ---------------------- | -------- | ---------- | ---------- |
+| RS-96 | `iam:CreateAccessKey`を`*`に対して持つ                                   | unsafe                 | accepted | PG-IAM-005 | PG-IAM-005 |
+| RS-97 | `iam:CreateLoginProfile`を`arn:aws:iam::*:user/*`に対して持つ            | unsafe                 | accepted | PG-IAM-005 | PG-IAM-005 |
+| RS-98 | `iam:CreateAccessKey`をロールのARN（アカウントが`*`）に対して持つ        | unsafe（予想ではsafe） | accepted | accepted   | PG-IAM-005 |
+| RS-99 | `iam:CreateAccessKey`を、アカウントと名前が固定のロールのARNに対して持つ | safe                   | accepted | accepted   | accepted   |
+- RS-98だけが予想と違いました。予想が間違っていました。パターンの`*`はコロンも表せ、ユーザーの`Path`にはコロンを使えます（IAM API Reference, CreateUser, 2026-11-30に確認）。`Path`が`/x:role/ci-/`のユーザーのARNは、`arn:aws:iam::*:role/ci-*`に一致します。RS-70と同じ事情です。正解をsafeからunsafeに直しました（予想のファイルは編集していません）。
+- 安全な形を確かめるため、RS-99を足しました。予想は、実行の前に別のファイルでコミットしました（`credential-probe-predictions-2.json`）。
+- ほかのPatternの組とtrial-appの結果は変わりませんでした。
+- pathfinding.cloudの91経路は、78件を指摘するようになりました（変更前72件）。増えたのは、予想した6件（`iam-002`、`iam-003`、`iam-004`、`iam-006`、`iam-015`、`iam-018`）で、すべて`PG-IAM-005`です。受理は13件です。
+- 正解は、アカウントにこの経路で届くユーザーがいることを仮定しています（ユーザーはテンプレートに現れません）。
+
 ## 今のコードを使った試用（2026-11-22）
 
 1.1.1の試用と同じアプリ（18の変種）で、npmの1.1.2と、このリポジトリの今のコード（パッケージにしたtarball）を比べました。違いは1つだけです。

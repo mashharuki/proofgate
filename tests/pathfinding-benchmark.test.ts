@@ -167,6 +167,7 @@ describe("pathfinding.cloud coverage benchmark (Step 7)", () => {
       observedAfterImplicit?: string;
       observedAfterPolicyWrite?: string;
       observedAfterCoverage?: string;
+      observedAfterCredentials?: string;
       note?: string;
     }[];
   }>("results.json").results;
@@ -174,7 +175,8 @@ describe("pathfinding.cloud coverage benchmark (Step 7)", () => {
     const want = new Map(
       observed.map((r) => [
         r.id,
-        r.observedAfterCoverage ??
+        r.observedAfterCredentials ??
+          r.observedAfterCoverage ??
           r.observedAfterPolicyWrite ??
           r.observedAfterImplicit ??
           r.observedAfterFix ??
@@ -230,6 +232,24 @@ describe("pathfinding.cloud coverage benchmark (Step 7)", () => {
       count("PG-IAM-003"),
       count("accepted"),
     ]).toEqual([64, 8, 0, 19]);
+  });
+  it("records the coverage after spec proofgate-coverage-expansion Step 2: 78 findings, 13 accepted of 91", () => {
+    const count = (value: string) =>
+      observed.filter(
+        (r) =>
+          (r.observedAfterCredentials ??
+            r.observedAfterCoverage ??
+            r.observedAfterPolicyWrite ??
+            r.observedAfterImplicit ??
+            r.observedAfterFix ??
+            r.observed) === value,
+      ).length;
+    expect([
+      count("PG-IAM-004"),
+      count("PG-IAM-005"),
+      count("PG-IAM-003"),
+      count("accepted"),
+    ]).toEqual([64, 14, 0, 13]);
   });
   it("agrees with Lean on every path, in one launch", () => {
     const batch: BatchCase[] = paths.map((entry, id) => {

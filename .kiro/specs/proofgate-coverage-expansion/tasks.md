@@ -18,9 +18,20 @@ Rules: Fail Closed stays; changes only add findings or rejections; no existing t
 - Changed assertion, listed for approval: `tests/aws-tables.test.ts` expects the table of implicit actions to be exactly five entries; the list now has seventeen (the five plus the twelve of this step). No assertion was removed.
 - [ ] 8. **Checkpoint 1.** The user reviews Step 1, allows the commits (predictions first and alone, then the rest), and chooses the next rows of the ledger.
 
-## Candidates for Step 2 (from the ledger, not started)
+## Step 2: Credentials of IAM users (G-C2, `PG-IAM-005`)
+
+Branch `coverage/step-2-credentials`, stacked on `coverage/step-1-role-bearing`. The user allowed commits on 2026-11-30 and said to go on; Step 1 was committed in three commits (predictions first).
+
+- [x] 9. Evidence (`data-verification.md`, Step 2): `iam:CreateAccessKey`, `iam:CreateLoginProfile`, `iam:UpdateLoginProfile` take the resource type `user`. User and group policy actions are not added: a role is not a user, so it gains nothing from them.
+- [x] 10. Predictions before the rule code (`credential-probe-predictions.json`: RS-96 to RS-98 and the benchmark, 78 of 91), committed alone. Table entries (data only) and the oracle committed separately before the evaluator.
+- [x] 11. Tests first, shown red: nine failed (seven rows, the explanation test, the Lean agreement test). Then the evaluator: a fourth kind `credential-grant` on the existing `PolicyWritePath` rows. Lean is unchanged (`shape` is only a label). A second generator stream (`STREAM_CREDENTIALS`) with the credential actions and user ARNs; a temporary mutation of the evaluator (`canWrite: false`) made the new stream fail, then it was restored.
+- [x] 12. Results: RS-96, RS-97 as predicted. **RS-98 differed from its prediction and the prediction was wrong**: a `*` of a pattern may stand for a colon and a user `Path` may hold a colon (IAM API Reference, CreateUser), so a user ARN matches `arn:aws:iam::*:role/ci-*` (the reason of RS-70). The ground truth was corrected to unsafe; the predictions file is not edited. RS-99 (fixed account and name) was added with its prediction committed first in `credential-probe-predictions-2.json`, and is accepted as predicted. The benchmark gives 78 of 91, exactly the six predicted. Other Pattern sets and the trial app (24 variants, 8 solutions): no change.
+- [x] 13. Docs: `SUPPORTED_IAM.md`, `ASSUMPTIONS.md`, `REAL_STACKS.md` and the English file, `COVERAGE.md`.
+- Changed assertion, listed for approval: `tests/aws-tables.test.ts` expects the policy-write table to hold exactly the four earlier entries; it now holds seven (three credential-grant entries added). No assertion was removed.
+- [ ] 14. **Checkpoint 2.** The user reviews Step 2.
+
+## Candidates for Step 3 (from the ledger, not started)
 
 - G-D1: a public function URL (`AuthType: NONE`) on a function whose role reaches the bucket. Adds findings; a new shape.
-- G-C2: `iam:CreateAccessKey` and login profiles on users, read as reaching every bucket. Adds findings.
 - G-A2: launch-template versions as a hidden `iam:PassRole`. Adds findings.
 - G-R1 to G-R4: accept more templates; need the user's approval.
