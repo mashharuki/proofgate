@@ -37,3 +37,20 @@ Read on 2026-11-30 with `web_fetch` on docs.aws.amazon.com only (two parallel re
 | `AWS::BedrockAgentCore::CodeInterpreterCustom` | `ExecutionRoleArn` (optional) | code interpreter ID (same) | ARN | aws-resource-bedrockagentcore-codeinterpretercustom.html |
 
 The AgentCore ID format is shown only by examples, so the name of these two kinds is read as unknown (any run without a colon). That counts more Resource patterns, never fewer.
+
+# Step 2: credentials of IAM users (gap G-C2)
+
+Read on 2026-11-30 with `web_fetch` (docs.aws.amazon.com). Content is paraphrased.
+
+| Action | Pages | What they say | Decision |
+| --- | --- | --- | --- |
+| `iam:CreateAccessKey` | https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateAccessKey.html, https://docs.aws.amazon.com/service-authorization/latest/reference/list_awsidentityandaccessmanagement.html | Creates an access key ID and secret for the named user (`UserName`); the response returns the secret. Resource type `user` (required). Access level Write. | add, shape `credential-grant` |
+| `iam:CreateLoginProfile` | https://docs.aws.amazon.com/IAM/latest/APIReference/API_CreateLoginProfile.html, the Service Authorization Reference | Creates a console password for any existing IAM user; the caller chooses the password. Resource type `user` (required). | add |
+| `iam:UpdateLoginProfile` | https://docs.aws.amazon.com/IAM/latest/APIReference/API_UpdateLoginProfile.html | "Changes the password ... for the specified IAM user" (the page says the password can be changed for any user). Resource type `user` is the same as for the other two (the Service Authorization Reference lists it next to them; read as `user`). | add |
+| resource type `user` | the Service Authorization Reference | ARN `arn:${Partition}:iam::${Account}:user/${UserNameWithPath}`. A user `Path` can hold characters other than a letter, so the part after `user/` is read as any string (a `*` or `?` of the pattern, and the ARN side, may hold a colon). | basis for matching |
+
+## What the pages do not settle
+
+- Which permissions the user has. Users are outside the model (`AWS::IAM::User` is rejected as unsupported today), so a user that the pattern may denote is read as able to reach every protected bucket: an over-approximation that only adds findings, the same reading as a self-grant.
+- `iam:AttachUserPolicy`, `iam:PutUserPolicy`, `iam:AddUserToGroup` and the group actions (pathfinding `iam-007`, `iam-008`, `iam-010`, `iam-011`, `iam-013`) are not added. A role is not a user or a group member, so changing the policy of a user does not give the role anything; in the pathfinding model the attacker is a user. They stay in the ledger.
+- `iam:CreatePolicyVersion` needs customer managed policies (G-R3).
