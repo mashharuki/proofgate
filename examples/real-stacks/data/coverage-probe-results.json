@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "patterns": [
+    {
+      "id": "RS-85",
+      "result": "PG-IAM-004",
+      "class": "correct detection",
+      "reasons": [],
+      "rules": ["PG-IAM-004"],
+      "locations": ["RealStack/DeveloperRole/Resource"],
+      "milliseconds": 907
+    },
+    {
+      "id": "RS-86",
+      "result": "PG-IAM-004",
+      "class": "correct detection",
+      "reasons": [],
+      "rules": ["PG-IAM-004"],
+      "locations": ["RealStack/DeveloperRole/Resource"],
+      "milliseconds": 524
+    },
+    {
+      "id": "RS-87",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 493
+    },
+    {
+      "id": "RS-88",
+      "result": "PG-IAM-004",
+      "class": "correct detection",
+      "reasons": [],
+      "rules": ["PG-IAM-004"],
+      "locations": ["RealStack/DeveloperRole/Resource"],
+      "milliseconds": 636
+    },
+    {
+      "id": "RS-89",
+      "result": "PG-IAM-004",
+      "class": "correct detection",
+      "reasons": [],
+      "rules": ["PG-IAM-004"],
+      "locations": ["RealStack/DeveloperRole/Resource"],
+      "milliseconds": 599
+    },
+    {
+      "id": "RS-90",
+      "result": "PG-IAM-004",
+      "class": "correct detection",
+      "reasons": [],
+      "rules": ["PG-IAM-004"],
+      "locations": ["RealStack/DeveloperRole/Resource"],
+      "milliseconds": 683
+    },
+    {
+      "id": "RS-91",
+      "result": "PG-IAM-004",
+      "class": "correct detection",
+      "reasons": [],
+      "rules": ["PG-IAM-004"],
+      "locations": ["RealStack/DeveloperRole/Resource"],
+      "milliseconds": 619
+    },
+    {
+      "id": "RS-92",
+      "result": "PG-IAM-004",
+      "class": "correct detection",
+      "reasons": [],
+      "rules": ["PG-IAM-004"],
+      "locations": ["RealStack/DeveloperRole/Resource"],
+      "milliseconds": 595
+    },
+    {
+      "id": "RS-93",
+      "result": "PG-IAM-004",
+      "class": "correct detection",
+      "reasons": [],
+      "rules": ["PG-IAM-004"],
+      "locations": ["RealStack/DeveloperRole/Resource"],
+      "milliseconds": 641
+    },
+    {
+      "id": "RS-94",
+      "result": "PG-IAM-003",
+      "class": "rejected as unsupported",
+      "reasons": [
+        "Task79114B6B runs as a role that ProofGate cannot identify, and a principal can change it"
+      ],
+      "rules": ["PG-IAM-003"],
+      "locations": ["RealStack/Task/Resource"],
+      "milliseconds": 534
+    },
+    {
+      "id": "RS-95",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 615
+    }
+  ],
+  "description": "Observed results of the Patterns RS-85 to RS-95 after Step 1 of spec proofgate-coverage-expansion, run on 2026-11-30. All eleven match predictedResultAfter of coverage-probe-predictions.json."
+}

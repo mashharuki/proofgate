@@ -3,6 +3,7 @@ import { App, Validations } from "aws-cdk-lib";
 import { catalog, selectPattern } from "./catalog.js";
 import { PROTECTED_BUCKET_ARN } from "./config.js";
 import { constructProbeCatalog } from "./construct-probe/catalog.js";
+import { coverageProbeCatalog } from "./coverage-probe/catalog.js";
 import { holdoutCatalog } from "./holdout/catalog.js";
 import { implicitProbeCatalog } from "./implicit-probe/catalog.js";
 import { incidentProbeCatalog } from "./incident-probe/catalog.js";
@@ -31,6 +32,7 @@ export function createApp(options: CreateAppOptions): App {
     ...implicitProbeCatalog,
     ...policyWriteProbeCatalog,
     ...trial2ProbeCatalog,
+    ...coverageProbeCatalog,
   ]);
   pattern.build(app);
   if (options.gated) {

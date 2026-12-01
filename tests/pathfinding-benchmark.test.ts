@@ -60,6 +60,20 @@ const IMPLICIT_KIND: Readonly<Record<string, ResourceKind>> = {
   "codebuild-002": "codebuild-project",
   "codebuild-003": "codebuild-project",
   "stepfunctions-002": "stepfunctions-state-machine",
+  // spec proofgate-coverage-expansion, Step 1 (predicted in its design.md section 5 before the rule code ran).
+  "ssm-001": "ec2-instance",
+  "ssm-002": "ec2-instance",
+  "ec2-002": "ec2-instance",
+  "ec2instanceconnect-003": "ec2-instance",
+  "ec2-005": "ec2-launch-template",
+  "ecs-006": "ecs-task",
+  "sagemaker-004": "sagemaker-notebook-instance",
+  "sagemaker-005": "sagemaker-notebook-instance",
+  "apprunner-002": "apprunner-service",
+  "batch-002": "batch-job-definition",
+  "bedrock-002": "agentcore-code-interpreter",
+  "bedrock-004": "agentcore-runtime",
+  // bedrock-007 (browser session) and glue-002 (dev endpoint) stay without a resource: their pages do not settle the role.
 };
 /** Build the two-role model of predictions.json for one path. */
 function modelOf(entry: PathEntry): StackModel {
@@ -152,6 +166,7 @@ describe("pathfinding.cloud coverage benchmark (Step 7)", () => {
       observedAfterFix?: string;
       observedAfterImplicit?: string;
       observedAfterPolicyWrite?: string;
+      observedAfterCoverage?: string;
       note?: string;
     }[];
   }>("results.json").results;
@@ -159,7 +174,11 @@ describe("pathfinding.cloud coverage benchmark (Step 7)", () => {
     const want = new Map(
       observed.map((r) => [
         r.id,
-        r.observedAfterPolicyWrite ?? r.observedAfterImplicit ?? r.observedAfterFix ?? r.observed,
+        r.observedAfterCoverage ??
+          r.observedAfterPolicyWrite ??
+          r.observedAfterImplicit ??
+          r.observedAfterFix ??
+          r.observed,
       ]),
     );
     const mismatches = paths
@@ -194,6 +213,23 @@ describe("pathfinding.cloud coverage benchmark (Step 7)", () => {
       count("PG-IAM-003"),
       count("accepted"),
     ]).toEqual([52, 8, 0, 31]);
+  });
+  it("records the coverage after spec proofgate-coverage-expansion Step 1: 72 findings, 19 accepted of 91", () => {
+    const count = (value: string) =>
+      observed.filter(
+        (r) =>
+          (r.observedAfterCoverage ??
+            r.observedAfterPolicyWrite ??
+            r.observedAfterImplicit ??
+            r.observedAfterFix ??
+            r.observed) === value,
+      ).length;
+    expect([
+      count("PG-IAM-004"),
+      count("PG-IAM-005"),
+      count("PG-IAM-003"),
+      count("accepted"),
+    ]).toEqual([64, 8, 0, 19]);
   });
   it("agrees with Lean on every path, in one launch", () => {
     const batch: BatchCase[] = paths.map((entry, id) => {

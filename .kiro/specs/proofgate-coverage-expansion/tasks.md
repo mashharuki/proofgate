@@ -1,0 +1,26 @@
+# Tasks: proofgate-coverage-expansion
+
+Requirements: [requirements.md](./requirements.md). Design: [design.md](./design.md). Evidence: [data-verification.md](./data-verification.md). Ledger: `docs/COVERAGE.md`.
+
+Started 2026-11-30 at the user's request ("implement as far as possible", four days before the Kiroween deadline of Dec 4). Branch `coverage/step-1-role-bearing` from `main` at `e2ffb05`. Nothing is committed yet: `coverage/*` is not one of the branches on which `AGENTS.md` allows commits, so the commits wait for the user.
+
+Rules: Fail Closed stays; changes only add findings or rejections; no existing test or assertion is deleted, skipped, or weakened; predictions before the rule code; quality gate after each task; temporary typecheck of `tests/` after each change of the oracle or the support files.
+
+## Step 1: More role-bearing types (paths without iam:PassRole)
+
+- [x] 1. Gap ledger `docs/COVERAGE.md` (Requirement 1).
+- [x] 2. Evidence: `data-verification.md` (two read-only sub-agents with `web_fetch`, docs.aws.amazon.com only; answers reviewed). Twelve actions added; `glue:UpdateDevEndpoint` and the AgentCore browser actions not added (the pages do not settle the role).
+- [x] 3. Patterns RS-85 to RS-95 (`examples/real-stacks/src/coverage-probe/`, runner option `--coverage`) and `data/coverage-probe-predictions.json`, written before the rule code. Baseline on the unchanged rule code: all eleven accepted, as predicted (`coverage-probe-baseline.json`). The first baseline run stopped with a harness error: the App Runner `ServiceName` `web` is shorter than CloudFormation allows (four characters); renamed to `web-app`.
+- [x] 4. Model, extractor (`role-bearing.ts` with role sources and missing-role readings, `resources.ts` with instance profiles and launch templates), core (`RESOURCE_SHAPES` with name suffixes), and the action table. The resolver is unchanged for the new types (design 3).
+- [x] 5. Oracle: its own ARN shapes for the eight kinds, written from the Service Authorization Reference formats. Model-level generator: a second stream (`STREAM_COVERAGE`) with the new kinds; the first stream is unchanged. Fixed rows in `tests/coverage-resources.test.ts` (extractor forms, poisons, ARN shapes against the oracle). One row was wrong in my first draft: a job-queue pattern with account `*` meets a Batch job definition because the revision is read as any run without a colon; the row now states that over-approximation.
+- [x] 6. Results: RS-85 to RS-95 all match the predictions (`coverage-probe-results.json`). pathfinding.cloud 72 of 91 (60 before), exactly the twelve predicted (`observedAfterCoverage` in `results.json`, a new count test; the old count tests are kept). Every other Pattern set and the trial app give the latest recorded result; the hold-out RS-15 is accepted while its file records `PG-IAM-003`, caused by the managed-policy reading of 2026-11-21, not by this step.
+- [x] 7. Docs: `docs/SUPPORTED_IAM.md`, `docs/ASSUMPTIONS.md`, `docs/REAL_STACKS.md` and the English file, `docs/COVERAGE.md`. Gate: `pnpm quality`, `pnpm typecheck`, `pnpm test` (899 tests), `pnpm pack:check` pass; `pnpm synth` passes; `pnpm verify:demo` exits 1 with `PG-IAM-004`.
+- Changed assertion, listed for approval: `tests/aws-tables.test.ts` expects the table of implicit actions to be exactly five entries; the list now has seventeen (the five plus the twelve of this step). No assertion was removed.
+- [ ] 8. **Checkpoint 1.** The user reviews Step 1, allows the commits (predictions first and alone, then the rest), and chooses the next rows of the ledger.
+
+## Candidates for Step 2 (from the ledger, not started)
+
+- G-D1: a public function URL (`AuthType: NONE`) on a function whose role reaches the bucket. Adds findings; a new shape.
+- G-C2: `iam:CreateAccessKey` and login profiles on users, read as reaching every bucket. Adds findings.
+- G-A2: launch-template versions as a hidden `iam:PassRole`. Adds findings.
+- G-R1 to G-R4: accept more templates; need the user's approval.

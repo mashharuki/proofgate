@@ -204,11 +204,24 @@ describe("implicit-use actions", () => {
       expect(seen.has(entry.action), entry.action).toBe(false);
       seen.add(entry.action);
     }
+    // The last twelve come from spec proofgate-coverage-expansion, Step 1 (data-verification.md, read 2026-11-30).
     expect([...seen].sort()).toEqual([
+      "apprunner:updateservice",
+      "batch:submitjob",
+      "bedrock-agentcore:invokeagentruntimecommand",
+      "bedrock-agentcore:invokecodeinterpreter",
       "codebuild:startbuild",
       "codebuild:startbuildbatch",
+      "ec2-instance-connect:sendsshpublickey",
+      "ec2:createlaunchtemplateversion",
+      "ec2:modifyinstanceattribute",
+      "ecs:executecommand",
       "lambda:updatefunctioncode",
       "lambda:updatefunctionconfiguration",
+      "sagemaker:createpresignednotebookinstanceurl",
+      "sagemaker:updatenotebookinstance",
+      "ssm:sendcommand",
+      "ssm:startsession",
       "states:updatestatemachine",
     ]);
   });

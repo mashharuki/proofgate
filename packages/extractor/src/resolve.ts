@@ -75,10 +75,11 @@ function resolveRef(target: unknown, context: ResolveContext): Alternatives | un
   // 読まないと、1つの関数に向けた権限が`*`として、すべての関数に一致してしまいます。
   // Exact for the three role-bearing kinds; otherwise a statement on one function would read as `*` and match every function.
   const bearing = typeof resource.Type === "string" ? ROLE_BEARING[resource.Type] : undefined;
-  if (bearing !== undefined) {
+  const exact = bearing?.resolve;
+  if (bearing?.nameProperty !== undefined && exact !== undefined) {
     const name = physicalName(resource, target, bearing.nameProperty);
     if (name === undefined) return undefined;
-    return bearing.ref === "name" ? [name] : PARTITIONS.map((p) => bearing.arn(p, name));
+    return exact.ref === "name" ? [name] : PARTITIONS.map((p) => exact.arn(p, name));
   }
   return ["*"]; // ほかのリソースの物理IDは未知ですが、必ず存在します。
 }
@@ -99,9 +100,10 @@ function resolveGetAtt(target: unknown, context: ResolveContext): Alternatives |
     return name === undefined ? undefined : PARTITIONS.map((p) => `arn:${p}:iam::*:role/${name}`);
   }
   const bearing = typeof resource.Type === "string" ? ROLE_BEARING[resource.Type] : undefined;
-  if (bearing !== undefined && attribute === "Arn") {
+  const exact = bearing?.resolve;
+  if (bearing?.nameProperty !== undefined && exact !== undefined && attribute === "Arn") {
     const name = physicalName(resource, id, bearing.nameProperty);
-    return name === undefined ? undefined : PARTITIONS.map((p) => bearing.arn(p, name));
+    return name === undefined ? undefined : PARTITIONS.map((p) => exact.arn(p, name));
   }
   return ["*"];
 }

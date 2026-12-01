@@ -302,17 +302,39 @@ function candidatePaths(model: StackModel, config: ProofGateConfig): CandidatePa
 // side, a pattern such as `function:other-*` would meet every function through strings that are no ARN.
 type StructuredToken = GlobToken | { readonly kind: "nstar" };
 const NSTAR: StructuredToken = { kind: "nstar" };
-const RESOURCE_SHAPES: Readonly<
-  Record<ResourceModel["kind"], { service: string; separator: string }>
-> = {
+// spec proofgate-coverage-expansion, 設計2: 名前の後ろに続く部分（App RunnerのサービスID、Batchのリビジョン）は`suffixes`の
+// どれか1つです。ないときは名前で終わります。
+// Design 2 of spec proofgate-coverage-expansion: the ARN ends with the name followed by one of `suffixes` (the App Runner
+// service ID, the Batch revision). Without `suffixes` the ARN ends with the name.
+const RESOURCE_SHAPES: Readonly<Record<ResourceModel["kind"], ArnShape>> = {
   "lambda-function": { service: "lambda", separator: ":function:" },
   "codebuild-project": { service: "codebuild", separator: ":project/" },
   "stepfunctions-state-machine": { service: "states", separator: ":stateMachine:" },
+  "ec2-instance": { service: "ec2", separator: ":instance/" },
+  "ec2-launch-template": { service: "ec2", separator: ":launch-template/" },
+  "ecs-task": { service: "ecs", separator: ":task/" },
+  "sagemaker-notebook-instance": { service: "sagemaker", separator: ":notebook-instance/" },
+  "apprunner-service": {
+    service: "apprunner",
+    separator: ":service/",
+    suffixes: [[...literalOf("/"), NSTAR]],
+  },
+  "batch-job-definition": {
+    service: "batch",
+    separator: ":job-definition/",
+    suffixes: [[], [...literalOf(":"), NSTAR]],
+  },
+  "agentcore-runtime": { service: "bedrock-agentcore", separator: ":runtime/" },
+  "agentcore-code-interpreter": {
+    service: "bedrock-agentcore",
+    separator: ":code-interpreter-custom/",
+  },
 };
-/** ARNの形です（サービスと、名前の前の区切り）。 */
+/** ARNの形です（サービスと、名前の前の区切りと、名前の後ろに続きうる部分）。 */
 interface ArnShape {
   readonly service: string;
   readonly separator: string;
+  readonly suffixes?: readonly (readonly StructuredToken[])[];
 }
 /** IAMのロールのARNの形です。`arn:<p>:iam::<account>:role/<name>`（リージョンは空です）。 */
 const ROLE_SHAPE: ArnShape = { service: "iam", separator: ":role/" };
@@ -375,14 +397,16 @@ function denotesArn(pattern: string, shape: ArnShape, name: NameInfo): boolean {
     ? [NSTAR]
     : literalOf(name.literal ?? name.opaque);
   const prefix = arnPrefixOf(shape);
-  if (intersectsStructured(globOf(pattern), [...prefix, ...nameTokens])) return true;
+  const tokens = globOf(pattern);
+  const meets = (name: readonly StructuredToken[]) =>
+    (shape.suffixes ?? [[]]).some((suffix) =>
+      intersectsStructured(tokens, [...prefix, ...name, ...suffix]),
+    );
+  if (meets(nameTokens)) return true;
   if (!unnamed) return false;
   const at = lower(pattern).indexOf(lower(shape.separator));
   if (at < 0) return false;
-  return (
-    /[*?]/.test(pattern.slice(at + shape.separator.length)) &&
-    intersectsStructured(globOf(pattern), [...prefix, NSTAR])
-  );
+  return /[*?]/.test(pattern.slice(at + shape.separator.length)) && meets([NSTAR]);
 }
 const resourceDenoted = (pattern: string, resource: ResourceModel): boolean =>
   denotesArn(pattern, RESOURCE_SHAPES[resource.kind], {

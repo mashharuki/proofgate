@@ -241,6 +241,27 @@ Two candidate changes would reduce `PG-IAM-003`. Both accept more templates, so 
 1. Read an AWS principal of a trust policy that is written with `Fn::Join` and similar like a literal one, that is, ignore it (a literal AWS principal is already ignored and accepted; only the `Fn::Join` form is rejected today).
 2. Add managed policies such as `AmazonSSMManagedInstanceCore` to the table after their content is read from the documentation. A policy with S3 statements must be copied with its resources exactly.
 
+## Paths without iam:PassRole on more services (RS-85 to RS-95, spec proofgate-coverage-expansion, 2026-11-30)
+
+Eleven Patterns were run with `pnpm real-stacks --coverage` after their predictions were written, before the rule code (`coverage-probe-predictions.json`). On the code before the change all eleven were accepted (the eight unsafe ones and the unknown-role one were missed, `coverage-probe-baseline.json`). After the change all eleven match the predictions (`coverage-probe-results.json`).
+
+| ID    | Pattern                                                                            | `main` (before) | Predicted  | Observed   |
+| ----- | ---------------------------------------------------------------------------------- | --------------- | ---------- | ---------- |
+| RS-85 | `ssm:SendCommand` on an instance whose role reads the bucket                       | accepted        | PG-IAM-004 | PG-IAM-004 |
+| RS-86 | `ssm:StartSession`, same                                                           | accepted        | PG-IAM-004 | PG-IAM-004 |
+| RS-87 | `ssm:SendCommand`, the instance role reads another bucket only                     | accepted        | accepted   | accepted   |
+| RS-88 | `ec2:CreateLaunchTemplateVersion`, the template's profile role reads the bucket    | accepted        | PG-IAM-004 | PG-IAM-004 |
+| RS-89 | `ecs:ExecuteCommand`, the task role reads the bucket                               | accepted        | PG-IAM-004 | PG-IAM-004 |
+| RS-90 | `sagemaker:CreatePresignedNotebookInstanceUrl`, the notebook role reads the bucket | accepted        | PG-IAM-004 | PG-IAM-004 |
+| RS-91 | `apprunner:UpdateService`, the instance role reads the bucket                      | accepted        | PG-IAM-004 | PG-IAM-004 |
+| RS-92 | `batch:SubmitJob`, the job role reads the bucket                                   | accepted        | PG-IAM-004 | PG-IAM-004 |
+| RS-93 | `bedrock-agentcore:InvokeCodeInterpreter`, the execution role reads the bucket     | accepted        | PG-IAM-004 | PG-IAM-004 |
+| RS-94 | `ecs:ExecuteCommand`, the task role is a parameter                                 | accepted        | PG-IAM-003 | PG-IAM-003 |
+| RS-95 | `ssm:SendCommand` allowed on a document ARN only                                   | accepted        | accepted   | accepted   |
+- The other Pattern sets (acceptance, hold-out, construct probe, launch services, incidents, paths without PassRole, IAM writes, second trial round) and the 24 trial-app variants and 8 solutions give the latest result recorded in each file, with one exception: the hold-out Pattern RS-15 is accepted now while `holdout-results.json` records `PG-IAM-003`. The cause is not this change but the reading of the managed policy `AmazonAPIGatewayPushToCloudWatchLogs` added on 2026-11-21 (the same as the trial-app variant `apigw`); RS-15 contains none of the eight new types. The recorded file is not edited.
+- The 91 pathfinding.cloud paths: 72 are reported now (60 before). The twelve new ones are the predicted `ssm-001`, `ssm-002`, `ec2-002`, `ec2instanceconnect-003`, `ec2-005`, `ecs-006`, `sagemaker-004`, `sagemaker-005`, `apprunner-002`, `batch-002`, `bedrock-002`, `bedrock-004`. 19 are accepted (`bedrock-007`, `glue-002`, `cloudformation-002`, `cloudformation-005`, `codedeploy-001`, 8 `principal-access`, 6 `self-escalation`). The remaining gaps are listed in `docs/COVERAGE.md`.
+- The ground truth of RS-89 assumes that ECS Exec is enabled on the running tasks (not visible on a task definition).
+
 ## Trial with the current code (2026-11-22)
 
 The same app as the 1.1.1 trial (18 variants) was run with 1.1.2 from npm and with the current code of this repository (packed tarballs). One result differs:
