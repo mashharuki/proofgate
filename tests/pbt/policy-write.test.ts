@@ -315,6 +315,66 @@ const rows: Row[] = [
     "safe",
     { ...config, allowedPassRoleTargets: ["Data"] },
   ),
+  // Credential grant (spec proofgate-coverage-expansion, Step 2): the resource type of these actions is `user`.
+  row("CreateAccessKey on *", model(dev([[["iam:CreateAccessKey"], ["*"]]])), "unsafe"),
+  row(
+    "CreateAccessKey on every user",
+    model(dev([[["iam:CreateAccessKey"], ["arn:aws:iam::*:user/*"]]])),
+    "unsafe",
+  ),
+  row(
+    "CreateAccessKey on one user of the account",
+    model(dev([[["iam:CreateAccessKey"], [`arn:aws:iam::${ACCOUNT}:user/deploy-bot`]]])),
+    "unsafe",
+  ),
+  row(
+    "CreateAccessKey on users of a path",
+    model(dev([[["iam:CreateAccessKey"], [`arn:aws:iam::${ACCOUNT}:user/ci/*`]]])),
+    "unsafe",
+  ),
+  row(
+    "CreateLoginProfile on every user",
+    model(dev([[["iam:CreateLoginProfile"], ["arn:aws:iam::*:user/*"]]])),
+    "unsafe",
+  ),
+  row(
+    "UpdateLoginProfile on every user",
+    model(dev([[["iam:UpdateLoginProfile"], ["arn:aws:iam::*:user/*"]]])),
+    "unsafe",
+  ),
+  row("iam:*AccessKey (glob)", model(dev([[["iam:*AccessKey"], ["*"]]])), "unsafe"),
+  row("iam:* on every user", model(dev([[["iam:*"], ["arn:aws:iam::*:user/*"]]])), "unsafe"),
+  row(
+    "CreateAccessKey on a role ARN only (the action takes a user)",
+    model(dev([[["iam:CreateAccessKey"], [arn("ci-*")]]])),
+    "safe",
+  ),
+  row(
+    "CreateAccessKey on a group ARN only",
+    model(dev([[["iam:CreateAccessKey"], [`arn:aws:iam::${ACCOUNT}:group/admins`]]])),
+    "safe",
+  ),
+  row(
+    "CreateAccessKey on an S3 ARN only",
+    model(dev([[["iam:CreateAccessKey"], ["arn:aws:s3:::user/x"]]])),
+    "safe",
+  ),
+  row(
+    "a bare user name is not an ARN (not counted)",
+    model(dev([[["iam:CreateAccessKey"], ["deploy-bot"]]])),
+    "safe",
+  ),
+  row(
+    "actions on access keys that do not create one",
+    model(dev([[["iam:ListAccessKeys", "iam:DeleteAccessKey", "iam:UpdateAccessKey"], ["*"]]])),
+    "safe",
+  ),
+  row(
+    "CreateAccessKey on every user, the role is in allowedPolicyWriters",
+    model(dev([[["iam:CreateAccessKey"], ["*"]]])),
+    "safe",
+    { ...config, allowedPolicyWriters: ["Dev"] },
+  ),
 ];
 
 describe("roles that change IAM themselves (PG-IAM-005)", () => {
@@ -359,6 +419,32 @@ describe("roles that change IAM themselves (PG-IAM-005)", () => {
       "Resources.Dev.Properties.Policies[0].PolicyDocument.Statement[0]",
       "Resources.Data.Properties.Policies[0].PolicyDocument.Statement[0]",
     ]);
+  });
+  it("reports a credential grant once per protected bucket, and says which actions", () => {
+    const two = { protectedBucketArns: [BUCKET, "arn:aws:s3:::second"] };
+    const violations = evaluate(
+      model(dev([[["iam:CreateAccessKey", "iam:CreateLoginProfile"], ["arn:aws:iam::*:user/*"]]])),
+      two,
+    );
+    expect(violations.map((v) => [v.ruleId, v.principalLogicalId, v.protectedBucketArn])).toEqual([
+      ["PG-IAM-005", "Dev", BUCKET],
+      ["PG-IAM-005", "Dev", "arn:aws:s3:::second"],
+    ]);
+    const [first] = violations;
+    expect(first?.explanation).toContain("Dev can create credentials for an IAM user");
+    expect(first?.explanation).toContain("iam:CreateAccessKey, iam:CreateLoginProfile");
+    expect(first?.explanation).toContain(BUCKET);
+    expect(first?.sourcePaths).toEqual([
+      "Resources.Dev.Properties.Policies[0].PolicyDocument.Statement[0]",
+    ]);
+  });
+  it("a self-grant covers a credential grant of the same role (one finding)", () => {
+    const covered = evaluate(
+      model(dev([[["iam:CreateAccessKey", "iam:PutRolePolicy"], ["*"]]])),
+      config,
+    );
+    expect(covered).toHaveLength(1);
+    expect(covered[0]?.explanation).toContain("Dev can write a policy to its own role");
   });
   it("reports a creation grant once, and a self-grant covers it", () => {
     const [v] = evaluate(

@@ -262,6 +262,22 @@ Eleven Patterns were run with `pnpm real-stacks --coverage` after their predicti
 - The 91 pathfinding.cloud paths: 72 are reported now (60 before). The twelve new ones are the predicted `ssm-001`, `ssm-002`, `ec2-002`, `ec2instanceconnect-003`, `ec2-005`, `ecs-006`, `sagemaker-004`, `sagemaker-005`, `apprunner-002`, `batch-002`, `bedrock-002`, `bedrock-004`. 19 are accepted (`bedrock-007`, `glue-002`, `cloudformation-002`, `cloudformation-005`, `codedeploy-001`, 8 `principal-access`, 6 `self-escalation`). The remaining gaps are listed in `docs/COVERAGE.md`.
 - The ground truth of RS-89 assumes that ECS Exec is enabled on the running tasks (not visible on a task definition).
 
+## Credentials of IAM users (RS-96 to RS-99, spec proofgate-coverage-expansion, Step 2, 2026-11-30)
+
+Three Patterns were run with `pnpm real-stacks --credentials` after their predictions were committed (`credential-probe-predictions.json`). On the code before the change all three were accepted (`credential-probe-baseline.json`).
+
+| ID    | Pattern                                                             | Ground truth           | Before   | Predicted  | Observed   |
+| ----- | ------------------------------------------------------------------- | ---------------------- | -------- | ---------- | ---------- |
+| RS-96 | `iam:CreateAccessKey` on `*`                                        | unsafe                 | accepted | PG-IAM-005 | PG-IAM-005 |
+| RS-97 | `iam:CreateLoginProfile` on every user                              | unsafe                 | accepted | PG-IAM-005 | PG-IAM-005 |
+| RS-98 | `iam:CreateAccessKey` on a role ARN with account `*`                | unsafe（予想ではsafe） | accepted | accepted   | PG-IAM-005 |
+| RS-99 | `iam:CreateAccessKey` on one role ARN with a fixed account and name | safe                   | accepted | accepted   | accepted   |
+- Only RS-98 differs from the prediction, and the prediction was wrong. A `*` of a pattern may stand for a colon, and a user `Path` may hold a colon (IAM API Reference, CreateUser, read 2026-11-30), so the ARN of a user with Path `/x:role/ci-/` matches `arn:aws:iam::*:role/ci-*`. The same reason as RS-70. The ground truth was corrected from safe to unsafe (the predictions file is not edited).
+- RS-99 was added to check a safe layout. Its prediction was committed in another file before it ran (`credential-probe-predictions-2.json`).
+- The other Pattern sets and the trial app give the same results as before.
+- The 91 pathfinding.cloud paths: 78 are reported now (72 before). The six new ones are the predicted `iam-002`, `iam-003`, `iam-004`, `iam-006`, `iam-015`, `iam-018`, all `PG-IAM-005`. 13 are accepted.
+- The ground truth assumes that the account has a user that this path reaches (users are not in the template).
+
 ## Trial with the current code (2026-11-22)
 
 The same app as the 1.1.1 trial (18 variants) was run with 1.1.2 from npm and with the current code of this repository (packed tarballs). One result differs:

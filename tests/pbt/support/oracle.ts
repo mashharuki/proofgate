@@ -425,9 +425,24 @@ function roleDenotes(pattern: string, role: RoleModel): boolean {
     wideIntersects(compileGlob(pattern), [...ROLE_HEAD, ANY_SUFFIX])
   );
 }
-const policyActions = (shape: "self-grant" | "take-over" | "creating") =>
+// spec proofgate-coverage-expansion, Step 2 (G-C2): credential grant. P holds iam:CreateAccessKey, iam:CreateLoginProfile, or
+// iam:UpdateLoginProfile (resource type `user`, ARN `arn:<p>:iam::<account>:user/<UserNameWithPath>`) on a Resource that may
+// denote some user ARN. Users are not in the template, so P is read as able to act as a user that reaches every bucket: a
+// finding for every protected bucket, like a self-grant. P in allowedPolicyWriters is excluded.
+// ユーザーの資格情報を作る経路です。ユーザーはテンプレートにないため、どのバケットにも届くものと読みます。
+const USER_HEAD: Wide[] = [
+  ...literalTokens("arn:"),
+  NSTAR,
+  ...literalTokens(":iam:"),
+  NSTAR,
+  ...literalTokens(":"),
+  NSTAR,
+  ...literalTokens(":user/"),
+];
+type PolicyShape = "self-grant" | "take-over" | "creating" | "credential-grant";
+const policyActions = (shape: PolicyShape) =>
   POLICY_WRITE_ACTIONS.filter((entry) => entry.shape === shape).map((entry) => entry.action);
-const holding = (role: RoleModel, shape: "self-grant" | "take-over" | "creating") =>
+const holding = (role: RoleModel, shape: PolicyShape) =>
   role.statements.filter(
     (s) => s.effect === "Allow" && policyActions(shape).some((action) => allows(s, action)),
   );
@@ -445,6 +460,11 @@ function hasCreationGrant(role: RoleModel): boolean {
     .filter(isRoleShape);
   return creating.some((a) => writing.some((b) => intersects(compileGlob(a), compileGlob(b))));
 }
+function hasCredentialGrant(role: RoleModel): boolean {
+  return holding(role, "credential-grant").some((s) =>
+    s.resources.some((r) => wideIntersects(compileGlob(r), [...USER_HEAD, ANY_SUFFIX])),
+  );
+}
 function hasTakeOver(principal: RoleModel, target: RoleModel): boolean {
   return holding(principal, "take-over").some((s) =>
     s.resources.some((r) => roleDenotes(r, target)),
@@ -455,7 +475,7 @@ function policyWritePaths(model: StackModel, config: ProofGateConfig): OraclePat
   for (const principal of model.roles) {
     if (config.allowedPolicyWriters?.includes(principal.logicalId)) continue;
     for (const bucketArn of config.protectedBucketArns) {
-      if (hasSelfGrant(principal) || hasCreationGrant(principal)) {
+      if (hasSelfGrant(principal) || hasCreationGrant(principal) || hasCredentialGrant(principal)) {
         found.push({ principal: principal.logicalId, target: principal.logicalId, bucketArn });
       }
       for (const target of model.roles) {

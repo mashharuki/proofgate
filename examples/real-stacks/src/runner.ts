@@ -8,6 +8,7 @@ import { ClassificationError, classify, RESULTS } from "./classify.js";
 import { constructProbeCatalog } from "./construct-probe/catalog.js";
 import { coverageProbeCatalog } from "./coverage-probe/catalog.js";
 import { createApp } from "./create-app.js";
+import { credentialProbeCatalog } from "./credential-probe/catalog.js";
 import { holdoutCatalog } from "./holdout/catalog.js";
 import { implicitProbeCatalog } from "./implicit-probe/catalog.js";
 import { incidentProbeCatalog } from "./incident-probe/catalog.js";
@@ -234,7 +235,8 @@ interface Options {
     | "implicit"
     | "policy-write"
     | "trial2"
-    | "coverage";
+    | "coverage"
+    | "credentials";
 }
 
 function parseArguments(argv: string[]): Options {
@@ -254,6 +256,7 @@ function parseArguments(argv: string[]): Options {
     else if (argument === "--policy-write") set = "policy-write";
     else if (argument === "--trial2") set = "trial2";
     else if (argument === "--coverage") set = "coverage";
+    else if (argument === "--credentials") set = "credentials";
     else if (argument === "--cli") {
       const mode = argv[++i];
       if (mode !== "none" && mode !== "sample" && mode !== "all") {
@@ -278,6 +281,7 @@ function main(): number {
     "policy-write": policyWriteProbeCatalog,
     trial2: trial2ProbeCatalog,
     coverage: coverageProbeCatalog,
+    credentials: credentialProbeCatalog,
   };
   const patterns = sets[options.set].filter(
     (pattern) => options.only === undefined || pattern.id === options.only,

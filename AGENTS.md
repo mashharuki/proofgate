@@ -10,7 +10,7 @@ This file lists only what an agent must not get wrong. The details are in these 
 - `.kiro/specs/proofgate-brushup/`: the active spec (`requirements.md`, `design.md`, `tasks.md`, `data-verification.md`). Follow the task order and stop at each checkpoint in `tasks.md`. Do not start a task that is not approved.
 - `.kiro/specs/proofgate-implicit-role-paths/`: paths without `iam:PassRole` (requirements, design, tasks, `data-verification.md`). All four steps are merged.
 - `.kiro/specs/proofgate-self-escalation/`: `PG-IAM-005`, roles that change IAM themselves (requirements, design, tasks, `data-verification.md`). Steps 1 and 2 are merged; Step 3 is documentation and release preparation. After it: `.kiro/steering/direction-research.md` lists the next directions (data perimeter, role chains), in the order the user approved.
-- `.kiro/specs/proofgate-coverage-expansion/`: more services and the gap ledger `docs/COVERAGE.md` (started 2026-11-30). Step 1 (eight role-bearing resource types, twelve actions) waits for Checkpoint 1.
+- `.kiro/specs/proofgate-coverage-expansion/`: more services and the gap ledger `docs/COVERAGE.md` (started 2026-11-30). Step 1 (eight role-bearing resource types, twelve actions) and Step 2 (credentials of IAM users, `PG-IAM-005`) are committed on `coverage/step-1-role-bearing` and `coverage/step-2-credentials` and wait for the checkpoints. The user allowed commits there on 2026-11-30.
 - `.kiro/specs/proofgate-cdk-construct-support/`: finished and merged.
 - `.kiro/specs/proofgate-real-stack-validation/`: the 14 realistic CDK Patterns and `pnpm real-stacks`. Its Phase 4 is done; results are in `docs/REAL_STACKS.md`.
 - `.kiro/specs/proofgate-verification-hardening/`: finished and merged.

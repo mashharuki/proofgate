@@ -229,7 +229,7 @@ describe("implicit-use actions", () => {
 
 // Policy-write actions (packages/core/src/policy-write-actions.ts): hand-written, so the test guards the shape of each entry.
 describe("policy-write actions", () => {
-  it("has lower-case actions, a documentation URL, a date, and the four expected entries", async () => {
+  it("has lower-case actions, a documentation URL, a date, and the expected entries", async () => {
     const { POLICY_WRITE_ACTIONS } = await import("../packages/core/src/policy-write-actions.js");
     const seen = new Set<string>();
     for (const entry of POLICY_WRITE_ACTIONS) {
@@ -245,6 +245,10 @@ describe("policy-write actions", () => {
       ["iam:attachrolepolicy", "self-grant"],
       ["iam:updateassumerolepolicy", "take-over"],
       ["iam:createrole", "creating"],
+      // spec proofgate-coverage-expansion, Step 2 (data-verification.md, read 2026-11-30)
+      ["iam:createaccesskey", "credential-grant"],
+      ["iam:createloginprofile", "credential-grant"],
+      ["iam:updateloginprofile", "credential-grant"],
     ]);
   });
 });

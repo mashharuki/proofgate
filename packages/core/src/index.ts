@@ -488,7 +488,7 @@ export function unknownRoleFindings(
 // Pが allowedPolicyWriters にあれば3つとも除く。Tが allowedPassRoleTargets にあれば乗っ取りを除く。
 // 除外された組も、Leanには行として渡す（notExemptがfalse）。
 // ---------------------------------------------------------------------------------------------------------------
-type PolicyWriteKind = "self-grant" | "creation-grant" | "take-over";
+type PolicyWriteKind = "self-grant" | "creation-grant" | "take-over" | "credential-grant";
 interface PolicyWriteCandidate {
   readonly kind: PolicyWriteKind;
   readonly principal: RoleModel;
@@ -506,6 +506,22 @@ const holdingPolicy = (role: RoleModel, shape: PolicyWriteShape): StatementModel
   role.statements.filter((statement) => allowsAction(statement, policyActions(shape)));
 const isRoleArnPattern = (pattern: string): boolean =>
   intersectsStructured(globOf(pattern), [...arnPrefixOf(ROLE_SHAPE), STAR]);
+// IAMユーザーのARNの形です（spec proofgate-coverage-expansion, Step 2）。ユーザーのPathにはロールと同じく自由な文字が入るため、
+// `user/`の後ろは任意の文字列です。
+// The ARN shape of an IAM user (spec proofgate-coverage-expansion, Step 2). After `user/` any string may follow, as for roles.
+const USER_SHAPE: ArnShape = { service: "iam", separator: ":user/" };
+const isUserArnPattern = (pattern: string): boolean =>
+  intersectsStructured(globOf(pattern), [...arnPrefixOf(USER_SHAPE), STAR]);
+/**
+ * ユーザーの資格情報を作る経路（G-C2）。ユーザーはテンプレートにないため、そのユーザーがどのバケットにも届くものと読みます
+ * （過大判定、自分への付与と同じ読み方）。
+ * Credential grant (G-C2): users are not in the template, so a user that the Resource may denote is read as reaching every
+ * bucket (over-approximation, the reading of a self-grant).
+ */
+const credentialStatements = (role: RoleModel): StatementModel[] =>
+  holdingPolicy(role, "credential-grant").filter((statement) =>
+    statement.resources.some(isUserArnPattern),
+  );
 /** 作成して付与: 作成のStatementと書き込みのStatementで、ロールのARNの形をしたResourceが交わる組を返します。 */
 function creationGrantStatements(role: RoleModel): StatementModel[] {
   const creating = holdingPolicy(role, "creating");
@@ -534,6 +550,7 @@ function policyWriteCandidates(model: StackModel, config: ProofGateConfig): Poli
       s.resources.some((r) => roleDenoted(r, principal)),
     );
     const creation = creationGrantStatements(principal);
+    const credentials = credentialStatements(principal);
     for (const bucketArn of config.protectedBucketArns) {
       const base = { principal, bucketArn, reachesAfterWrite: true, notExempt: writer };
       candidates.push({
@@ -551,6 +568,14 @@ function policyWriteCandidates(model: StackModel, config: ProofGateConfig): Poli
         write: creation,
         bucketAccess: [],
         canWrite: creation.length > 0,
+      });
+      candidates.push({
+        ...base,
+        kind: "credential-grant",
+        target: principal,
+        write: credentials,
+        bucketAccess: [],
+        canWrite: credentials.length > 0,
       });
       for (const target of model.roles) {
         if (target.logicalId === principal.logicalId) continue;
@@ -592,7 +617,8 @@ function policyWriteViolations(model: StackModel, config: ProofGateConfig): Viol
   for (const c of policyWriteCandidates(model, config)) {
     if (!(c.canWrite && c.reachesAfterWrite && c.notExempt)) continue;
     const key = `${c.principal.logicalId}|${c.bucketArn}`;
-    if (c.kind === "creation-grant" && selfGranted.has(key)) continue;
+    if ((c.kind === "creation-grant" || c.kind === "credential-grant") && selfGranted.has(key))
+      continue;
     if (c.kind === "self-grant") selfGranted.add(key);
     const actions = policyActionPatterns(c.write).join(", ");
     const P = c.principal.logicalId;
@@ -601,7 +627,9 @@ function policyWriteViolations(model: StackModel, config: ProofGateConfig): Viol
         ? `${P} can write a policy to its own role (${actions}), so it can give itself access to ${c.bucketArn} and every other bucket.`
         : c.kind === "creation-grant"
           ? `${P} can create a role and attach a policy to it (${actions}), so it can give a new role access to ${c.bucketArn} and every other bucket.`
-          : `${P} can rewrite the trust policy of ${c.target.logicalId} (${actions}); ${c.target.logicalId} can access protected bucket ${c.bucketArn}.`;
+          : c.kind === "credential-grant"
+            ? `${P} can create credentials for an IAM user (${actions}), so it can act as a user that reaches ${c.bucketArn} and every other bucket.`
+            : `${P} can rewrite the trust policy of ${c.target.logicalId} (${actions}); ${c.target.logicalId} can access protected bucket ${c.bucketArn}.`;
     violations.push({
       ruleId: RULE_ID_POLICY_WRITE,
       principalLogicalId: P,
