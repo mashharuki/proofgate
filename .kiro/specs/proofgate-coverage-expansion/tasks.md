@@ -41,7 +41,7 @@ Branch `coverage/step-3-public` from `main` at `06068e3`. The user asked on 2026
 - [x] 19. Docs: `SUPPORTED_IAM.md`, `ASSUMPTIONS.md`, `REAL_STACKS.md` and the English file, `COVERAGE.md` (G-D2 split into G-D2a, done, and G-D2b, open).
 - Changed assertions, listed for approval: `tests/plugin-metadata.test.ts` expects four rule IDs instead of three (an assertion made stricter, none removed); `examples/real-stacks/src/classify.ts` knows the results of `PG-IAM-006` and counts them as a detection (new rows, the old ones unchanged).
 - A behavior change that rejects more: a template without any IAM resource but with an identity pool that allows guests and a role attachment used to be accepted as an empty model and is now rejected (`No IAM roles were found`). It only adds a rejection.
-- [ ] 20. **Checkpoint 3.** The user reviews Step 3, approves the rule ID `PG-IAM-006` (or names another), and chooses the next rows.
+- [x] 20. **Checkpoint 3.** The user approved Step 3, the rule ID `PG-IAM-006`, and the merge on 2026-12-03 (the stricter assertion of `tests/plugin-metadata.test.ts` and the extended classifier too).
 
 ## Candidates for Step 4 (from the ledger, not started)
 
