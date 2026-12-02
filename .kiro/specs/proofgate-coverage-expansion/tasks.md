@@ -32,6 +32,6 @@ Branch `coverage/step-2-credentials`, stacked on `coverage/step-1-role-bearing`.
 
 ## Candidates for Step 3 (from the ledger, not started)
 
-- G-D1: a public function URL (`AuthType: NONE`) on a function whose role reaches the bucket. Adds findings; a new shape.
-- G-A2: launch-template versions as a hidden `iam:PassRole`. Adds findings.
+- G-D1: a public function URL (`AuthType: NONE`) on a function whose role reaches the bucket. **Out of scope for now** (the user, 2026-12-01: it may be needed depending on requirements).
+- G-A2: launch-template versions as a hidden `iam:PassRole`. **Out of scope for now** (the user, 2026-12-01).
 - G-R1 to G-R4: accept more templates; need the user's approval.
