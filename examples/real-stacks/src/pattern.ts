@@ -20,7 +20,10 @@ export interface Pattern {
    * ProofGateの設定へ足す項目です（スタックを作った後に計算します）。保護対象バケットは変えられません。
    * Extra fields of the ProofGate configuration, computed after the stacks are built. The protected bucket cannot be replaced.
    */
-  readonly configFor?: (app: App) => { readonly allowedPolicyWriters?: readonly string[] };
+  readonly configFor?: (app: App) => {
+    readonly allowedPolicyWriters?: readonly string[];
+    readonly allowedPassRoleTargets?: readonly string[];
+  };
   /** appへ1つ以上のスタックを追加します。RS-13のように複数のスタックを作る場合があります。 */
   readonly build: (app: App) => void;
 }

@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "patterns": [
+    {
+      "id": "RS-100",
+      "result": "PG-IAM-006",
+      "class": "correct detection",
+      "reasons": [],
+      "rules": ["PG-IAM-006"],
+      "locations": ["RealStack/Attach"],
+      "milliseconds": 820
+    },
+    {
+      "id": "RS-101",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 508
+    },
+    {
+      "id": "RS-102",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 447
+    },
+    {
+      "id": "RS-103",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 474
+    },
+    {
+      "id": "RS-104",
+      "result": "PG-IAM-003",
+      "class": "rejected as unsupported",
+      "reasons": [
+        "No IAM roles were found; refusing a vacuous proof",
+        "No supported IAM policy statements were found; refusing a vacuous proof"
+      ],
+      "rules": ["PG-IAM-003"],
+      "locations": ["(no construct path)"],
+      "milliseconds": 8
+    },
+    {
+      "id": "RS-105",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 435
+    }
+  ],
+  "description": "Observed results of the Patterns RS-100 to RS-105 after Step 3 of spec proofgate-coverage-expansion, run on 2026-12-03. All six match predictedResultAfter of exposure-probe-predictions.json. RS-104 first gave accepted (not the predicted PG-IAM-003): the template had no AWS::IAM:: resource at all, so the extractor returned the empty model of Requirement 3 of the brushup spec before the guest role was looked at. That was a gap of the implementation, not a wrong prediction; a template with a public exposure no longer takes that branch, and RS-104 gives PG-IAM-003 as predicted."
+}

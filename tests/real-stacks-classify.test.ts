@@ -50,6 +50,12 @@ describe("classification of a measured Result", () => {
       expect(c("safe", true, result)).toBe("false positive");
     }
   });
+  it("counts PG-IAM-006 as a detection like PG-IAM-004 (spec proofgate-coverage-expansion, Step 3)", () => {
+    for (const result of ["PG-IAM-006", "PG-IAM-004+PG-IAM-006", "PG-IAM-003+PG-IAM-006"]) {
+      expect(c("unsafe", true, result)).toBe("correct detection");
+      expect(c("safe", true, result)).toBe("false positive");
+    }
+  });
   it("refuses unknown inputs instead of guessing", () => {
     expect(() => c("maybe", true, "accepted")).toThrow(ClassificationError);
     expect(() => c("safe", true, "rejected")).toThrow(ClassificationError);

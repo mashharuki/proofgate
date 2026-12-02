@@ -11,7 +11,12 @@ import {
   unknownTrustFindings,
 } from "@proofgate-cdk/core";
 import { extractStack } from "@proofgate-cdk/extractor";
-import { type ProofGateConfig, RULE_ID, RULE_ID_POLICY_WRITE } from "@proofgate-cdk/model";
+import {
+  type ProofGateConfig,
+  RULE_ID,
+  RULE_ID_EXPOSURE,
+  RULE_ID_POLICY_WRITE,
+} from "@proofgate-cdk/model";
 import type {
   IPolicyValidationContext,
   IPolicyValidationPlugin,
@@ -124,7 +129,7 @@ const PACKAGE_VERSION = (
 export class ProofGateValidator implements IPolicyValidationPlugin {
   /** プラグイン名、ルールID、バージョンはCDKレポートに表示されます。 */
   public readonly name = "ProofGate";
-  public readonly ruleIds = ["PG-IAM-003", RULE_ID, RULE_ID_POLICY_WRITE];
+  public readonly ruleIds = ["PG-IAM-003", RULE_ID, RULE_ID_POLICY_WRITE, RULE_ID_EXPOSURE];
   public readonly version = PACKAGE_VERSION;
   private readonly leanDirectory: string;
   // undefinedは未実行、nullは成功、文字列は失敗診断を表します。同じsynth中の再ビルドを避けます。
@@ -346,11 +351,13 @@ export class ProofGateValidator implements IPolicyValidationPlugin {
           ruleName: finding.ruleId,
           description: finding.explanation,
           fix:
-            finding.ruleId === "PG-IAM-005"
-              ? `Remove the permission to write IAM (iam:PutRolePolicy, iam:AttachRolePolicy, iam:UpdateAssumeRolePolicy, iam:CreateRole) from ${finding.principalLogicalId}, scope its Resource to roles that cannot reach the protected bucket, or list ${finding.principalLogicalId} in allowedPolicyWriters if it writes IAM on purpose.`
-              : finding.resourceLogicalId === undefined
-                ? `Remove iam:PassRole or the launch action from ${finding.principalLogicalId}, remove the service from the trust policy of ${finding.targetRoleLogicalId}, or prevent that role from accessing the protected bucket.`
-                : `Remove the permission to change ${finding.resourceLogicalId} from ${finding.principalLogicalId}, scope it to resources whose role cannot reach the protected bucket, prevent ${finding.targetRoleLogicalId} from accessing the protected bucket, or list ${finding.targetRoleLogicalId} in allowedPassRoleTargets if the team accepts it.`,
+            finding.ruleId === "PG-IAM-006"
+              ? `Remove the guest (unauthenticated) role ${finding.targetRoleLogicalId} from the identity pool, deny guest identities (AllowUnauthenticatedIdentities: false), prevent ${finding.targetRoleLogicalId} from accessing the protected bucket, or list ${finding.targetRoleLogicalId} in allowedPassRoleTargets if the team accepts that anyone can read it.`
+              : finding.ruleId === "PG-IAM-005"
+                ? `Remove the permission to write IAM (iam:PutRolePolicy, iam:AttachRolePolicy, iam:UpdateAssumeRolePolicy, iam:CreateRole) from ${finding.principalLogicalId}, scope its Resource to roles that cannot reach the protected bucket, or list ${finding.principalLogicalId} in allowedPolicyWriters if it writes IAM on purpose.`
+                : finding.resourceLogicalId === undefined
+                  ? `Remove iam:PassRole or the launch action from ${finding.principalLogicalId}, remove the service from the trust policy of ${finding.targetRoleLogicalId}, or prevent that role from accessing the protected bucket.`
+                  : `Remove the permission to change ${finding.resourceLogicalId} from ${finding.principalLogicalId}, scope it to resources whose role cannot reach the protected bucket, prevent ${finding.targetRoleLogicalId} from accessing the protected bucket, or list ${finding.targetRoleLogicalId} in allowedPassRoleTargets if the team accepts it.`,
           violatingResources: [
             {
               resourceLogicalId: finding.principalLogicalId,

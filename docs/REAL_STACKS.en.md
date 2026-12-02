@@ -278,6 +278,23 @@ Three Patterns were run with `pnpm real-stacks --credentials` after their predic
 - The 91 pathfinding.cloud paths: 78 are reported now (72 before). The six new ones are the predicted `iam-002`, `iam-003`, `iam-004`, `iam-006`, `iam-015`, `iam-018`, all `PG-IAM-005`. 13 are accepted.
 - The ground truth assumes that the account has a user that this path reaches (users are not in the template).
 
+## Public principals (RS-100 to RS-105, spec proofgate-coverage-expansion, Step 3, 2026-12-03)
+
+Six Patterns were run with `pnpm real-stacks --exposure` after their predictions were committed (`exposure-probe-predictions.json`). On the code before the change all six were accepted (`exposure-probe-baseline.json`).
+
+| ID     | Pattern                                                                 | Ground truth | Before   | Predicted  | Observed   |
+| ------ | ----------------------------------------------------------------------- | ------------ | -------- | ---------- | ---------- |
+| RS-100 | A guest role of a pool that allows guests, reading the protected bucket | unsafe       | accepted | PG-IAM-006 | PG-IAM-006 |
+| RS-101 | The same, but the pool does not allow guests                            | safe         | accepted | accepted   | accepted   |
+| RS-102 | A guest role that reads another bucket only                             | safe         | accepted | accepted   | accepted   |
+| RS-103 | Only an authenticated role reads the protected bucket                   | safe         | accepted | accepted   | accepted   |
+| RS-104 | The guest role of a pool that allows guests is a parameter              | unsafe       | accepted | PG-IAM-003 | PG-IAM-003 |
+| RS-105 | The guest role of RS-100 listed in `allowedPassRoleTargets`             | safe         | accepted | accepted   | accepted   |
+- All six match the predictions in the end, but RS-104 differed in the first run (accepted). The prediction was not wrong; the implementation had a gap. The template has no IAM resource at all, so the extractor took the branch of Requirement 3 of spec `proofgate-brushup` (a template without IAM resources is accepted as an empty model) and finished before it looked at the guest role. A template with a public exposure no longer takes that branch, and RS-104 gives `PG-IAM-003` as predicted. The predictions file is not edited.
+- RS-79 of trial2 (an unauthenticated Cognito role, ledger G-D2) changed from a miss to a `PG-IAM-006` detection.
+- The other Pattern sets and the trial app give the same results as before. The 91 pathfinding.cloud paths contain no public-principal path, so the count stays at 78.
+- The ground truth assumes that anyone can get the credentials of a guest identity (unless the pool setting changes).
+
 ## Trial with the current code (2026-11-22)
 
 The same app as the 1.1.1 trial (18 variants) was run with 1.1.2 from npm and with the current code of this repository (packed tarballs). One result differs:

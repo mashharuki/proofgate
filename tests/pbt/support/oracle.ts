@@ -489,11 +489,41 @@ function policyWritePaths(model: StackModel, config: ProofGateConfig): OraclePat
   }
   return found;
 }
+// ---------------------------------------------------------------------------------------------------------------
+// Public principals (spec proofgate-coverage-expansion, Step 3): PG-IAM-006. An exposure names a role that a public principal
+// (a guest of a Cognito identity pool) gets the credentials of. It is a path when the role is in the template and reaches a
+// protected bucket, and the role is not in allowedPassRoleTargets. An exposure whose role cannot be identified is a rejection
+// (PG-IAM-003), like a resource with an unknown role that a principal can change.
+// 公開された主体が資格情報を得られるロールが、保護バケットに届くとき、経路があります。
+// ---------------------------------------------------------------------------------------------------------------
+function exposurePaths(model: StackModel, config: ProofGateConfig): OraclePath[] {
+  const found: OraclePath[] = [];
+  const roles = new Map(model.roles.map((role) => [role.logicalId, role]));
+  for (const exposure of model.exposures ?? []) {
+    const target =
+      exposure.roleLogicalId === undefined ? undefined : roles.get(exposure.roleLogicalId);
+    if (target === undefined) continue;
+    if (config.allowedPassRoleTargets?.includes(target.logicalId)) continue;
+    for (const bucketArn of config.protectedBucketArns) {
+      if (canReachBucket(target, bucketArn)) {
+        found.push({ principal: exposure.logicalId, target: target.logicalId, bucketArn });
+      }
+    }
+  }
+  return found;
+}
+/** An exposure with an unidentified role is a rejection (PG-IAM-003). */
+export function oracleUnknownExposures(model: StackModel): { readonly exposure: string }[] {
+  return (model.exposures ?? [])
+    .filter((exposure) => exposure.roleUnknown === true)
+    .map((exposure) => ({ exposure: exposure.logicalId }));
+}
 /** モデルが危険か安全かを返します。 */
 export function oracleVerdict(model: StackModel, config: ProofGateConfig): OracleVerdict {
   return oraclePaths(model, config).length > 0 ||
     implicitPaths(model, config).length > 0 ||
-    policyWritePaths(model, config).length > 0
+    policyWritePaths(model, config).length > 0 ||
+    exposurePaths(model, config).length > 0
     ? "unsafe"
     : "safe";
 }

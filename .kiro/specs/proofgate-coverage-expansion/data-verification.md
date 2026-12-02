@@ -54,3 +54,19 @@ Read on 2026-11-30 with `web_fetch` (docs.aws.amazon.com). Content is paraphrase
 - Which permissions the user has. Users are outside the model (`AWS::IAM::User` is rejected as unsupported today), so a user that the pattern may denote is read as able to reach every protected bucket: an over-approximation that only adds findings, the same reading as a self-grant.
 - `iam:AttachUserPolicy`, `iam:PutUserPolicy`, `iam:AddUserToGroup` and the group actions (pathfinding `iam-007`, `iam-008`, `iam-010`, `iam-011`, `iam-013`) are not added. A role is not a user or a group member, so changing the policy of a user does not give the role anything; in the pathfinding model the attacker is a user. They stay in the ledger.
 - `iam:CreatePolicyVersion` needs customer managed policies (G-R3).
+
+# Step 3: Cognito guest role (gap G-D2)
+
+Read on 2026-12-03 with `web_fetch` (docs.aws.amazon.com). Content is paraphrased.
+
+| Item | Pages | What they say | Decision |
+| --- | --- | --- | --- |
+| guest credentials | https://docs.aws.amazon.com/cognito/latest/developerguide/identity-pools.html | Identity pools provide temporary AWS credentials "for users who are guests (unauthenticated)". Guest access "provides a unique identifier and AWS credentials for users who do not authenticate with an identity provider". Each identity type (authenticated or unauthenticated) has an assigned role, and the policy of that role decides what the identity can access. | basis for the rule |
+| `AWS::Cognito::IdentityPool` | https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-cognito-identitypool.html | `AllowUnauthenticatedIdentities` (required Boolean) "specifies whether the identity pool supports unauthenticated logins". | read it; an unreadable value counts as allowing |
+| `AWS::Cognito::IdentityPoolRoleAttachment` | https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-cognito-identitypoolroleattachment.html | `IdentityPoolId` (the pool ID; `Ref` of a pool gives it), `Roles`: "the key is either authenticated or unauthenticated. The value is the role ARN". `RoleMappings` apply to identity providers (authenticated identities). | read `Roles.unauthenticated` only |
+
+## What the pages do not settle
+
+- Whether the role trust policy would let Cognito assume the role (the guide says the trust policy must name `cognito-identity.amazonaws.com` and be restricted to the pool). The trust policy is not read; the role is read as assumable by the pool (over-approximation).
+- Principal tags, session policies, and the pool's classic flow. Not modeled.
+- Guest access of the Cognito user pool (hosted UI) is not an identity-pool path and is not read.
