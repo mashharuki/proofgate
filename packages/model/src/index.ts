@@ -6,6 +6,11 @@ export const RULE_ID = "PG-IAM-004" as const;
  */
 export const RULE_ID_POLICY_WRITE = "PG-IAM-005" as const;
 
+/**
+ * テンプレートの外の主体（インターネット上の誰でも）が保護バケットに届く経路のルールIDです（spec proofgate-coverage-expansion, Step 3）。
+ * The rule ID of paths in which a principal outside the template (anyone on the internet) reaches a protected bucket.
+ */
+export const RULE_ID_EXPOSURE = "PG-IAM-006" as const;
 /** CloudFormationのPolicy Statementを、出典付きで正規化した表現です。 */
 export interface StatementModel {
   readonly effect: "Allow" | "Deny";
@@ -55,12 +60,32 @@ export interface ResourceModel {
   readonly roleUnknown?: boolean;
   readonly sourcePath: string;
 }
+/**
+ * 公開された主体がロールの資格情報を得られる設定です（spec proofgate-coverage-expansion, Step 3）。今は1種類で、CognitoのIDプールの
+ * ゲスト（認証なし）ロールです。ゲストを許可しないプールは、モデルに入れません。
+ * A setting through which a public principal gets the credentials of a role. One kind for now: the guest (unauthenticated) role of a
+ * Cognito identity pool. A pool that does not allow guests is not put in the model.
+ */
+export interface ExposureModel {
+  /** ロールを結び付けるリソース（`AWS::Cognito::IdentityPoolRoleAttachment`）のLogical IDです。 */
+  readonly logicalId: string;
+  readonly kind: "cognito-guest-role";
+  /** IDプールのLogical IDです（テンプレート内のプールを指すとき）。 */
+  readonly poolLogicalId?: string;
+  /** 公開されるロール（同じテンプレート内）のLogical IDです。 */
+  readonly roleLogicalId?: string;
+  /** ロールを特定できないときtrueです。このとき`roleLogicalId`はありません。 */
+  readonly roleUnknown?: boolean;
+  readonly sourcePath: string;
+}
 /** TypeScriptとLeanの間で受け渡す、CDKに依存しないスタックモデルです。 */
 export interface StackModel {
   readonly version: "1";
   readonly roles: readonly RoleModel[];
   /** ロールで動くリソースです。なければ空として読みます。 */
   readonly resources?: readonly ResourceModel[];
+  /** 公開された主体がロールの資格情報を得られる設定です。なければ空として読みます。 */
+  readonly exposures?: readonly ExposureModel[];
 }
 
 /** アプリケーションごとに指定するProofGateの安全条件です。 */
@@ -78,7 +103,7 @@ export interface ProofGateConfig {
 
 /** PG-IAM-004で検出した経路と、診断表示に必要な根拠です。 */
 export interface Violation {
-  readonly ruleId: typeof RULE_ID | typeof RULE_ID_POLICY_WRITE;
+  readonly ruleId: typeof RULE_ID | typeof RULE_ID_POLICY_WRITE | typeof RULE_ID_EXPOSURE;
   readonly principalLogicalId: string;
   readonly targetRoleLogicalId: string;
   readonly protectedBucketArn: string;
