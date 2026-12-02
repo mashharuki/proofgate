@@ -31,3 +31,15 @@ The second shape is table-driven: a resource type that runs as a role (`packages
 ## Out of scope for the first step
 
 Everything that accepts more templates (reading `Condition` on permission statements, customer managed policies, IAM users and groups), new rule IDs (external principals such as an unauthenticated Cognito identity pool or GitHub OIDC without `sub`), and protected assets other than S3. They are in the ledger with their direction.
+
+## Step 3 (2026-12-03): public principals, first shape (gap G-D2, Cognito guest role)
+
+Requirement 4. A guest (unauthenticated) identity of a Cognito identity pool gets temporary credentials of the pool's unauthenticated role without any sign-in (Cognito developer guide). If that role reaches a protected bucket, anyone on the internet reaches it.
+
+1. The extractor SHALL read `AWS::Cognito::IdentityPool` (`AllowUnauthenticatedIdentities`) and `AWS::Cognito::IdentityPoolRoleAttachment` (`IdentityPoolId`, `Roles.unauthenticated`), and put an exposure in the model for every attachment that names an unauthenticated role.
+2. THE rule SHALL report a finding with the new rule ID `PG-IAM-006` for an exposure whose pool allows guest identities (or cannot be read: an unreadable value counts as allowing) and whose role can access a protected bucket, one finding per exposure and bucket. A role in `allowedPassRoleTargets` is excluded (the user's earlier decision for the paths without `iam:PassRole`).
+3. An unauthenticated role that cannot be identified (parameter, import, role outside the template) on a pool that allows guests SHALL be `PG-IAM-003`, because ProofGate cannot tell what the public can reach. A pool that does not allow guests, or an attachment without `unauthenticated`, SHALL be accepted as before. The authenticated role SHALL NOT be read (it needs a sign-in; ledger G-D2b).
+4. THE rule SHALL only add findings or rejections. The trust policy of the role (a `Federated` principal with Conditions) is not read: the role is read as assumable by the pool, which only adds findings. Lean is unchanged: the rows reuse the Boolean rows of `PolicyWritePath` (the `shape` field is a label that no theorem reads), so the Lean check is a check of Booleans that TypeScript computes, like the other two shapes.
+5. Predictions SHALL be committed before the rule code (`examples/real-stacks/data/exposure-probe-predictions.json`).
+
+New rule ID: the user approved a new ID for the earlier class (self-escalation) and the research file lists class D (exposure) as a separate class, so `PG-IAM-006` is proposed here; it is renamed if the user prefers another.
