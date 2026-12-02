@@ -238,6 +238,27 @@ npmから`@proofgate-cdk/cdk-plugin@1.1.1`を入れた、リポジトリの外�
 1. 信頼ポリシーのAWSプリンシパル（アカウント）が`Fn::Join`などで書かれていても、リテラルと同じように無視して読む（今は、リテラルのAWSプリンシパルは無視して受理し、`Fn::Join`の形だけを拒否しています）。
 2. 管理ポリシーの表に、ドキュメントで内容を読んでから、`AmazonSSMManagedInstanceCore`などを足す。S3のStatementを含むポリシーは、リソースまで正確に写す必要があります。
 
+## ほかのサービスのPassRoleの要らない経路（RS-85〜RS-95、spec proofgate-coverage-expansion、2026-11-30）
+
+11のPatternを、規則のコードより前に予想を書いてから（`coverage-probe-predictions.json`）、`pnpm real-stacks --coverage`で試しました。変更前のコードでは11件すべてが受理でした（危険な8件と、特定できないロールの1件は見逃し、`coverage-probe-baseline.json`）。変更後は、予想とすべて一致しました（`coverage-probe-results.json`）。
+
+| ID    | 構成                                                                                      | `main`（実装前） | 予想       | 結果       |
+| ----- | ----------------------------------------------------------------------------------------- | ---------------- | ---------- | ---------- |
+| RS-85 | `ssm:SendCommand`、インスタンスのロールがバケットを読む                                   | accepted         | PG-IAM-004 | PG-IAM-004 |
+| RS-86 | `ssm:StartSession`、同上                                                                  | accepted         | PG-IAM-004 | PG-IAM-004 |
+| RS-87 | `ssm:SendCommand`、インスタンスのロールが別のバケットだけを読む                           | accepted         | accepted   | accepted   |
+| RS-88 | `ec2:CreateLaunchTemplateVersion`、起動テンプレートのプロファイルのロールがバケットを読む | accepted         | PG-IAM-004 | PG-IAM-004 |
+| RS-89 | `ecs:ExecuteCommand`、タスクロールがバケットを読む                                        | accepted         | PG-IAM-004 | PG-IAM-004 |
+| RS-90 | `sagemaker:CreatePresignedNotebookInstanceUrl`、ノートブックのロールがバケットを読む      | accepted         | PG-IAM-004 | PG-IAM-004 |
+| RS-91 | `apprunner:UpdateService`、インスタンスロールがバケットを読む                             | accepted         | PG-IAM-004 | PG-IAM-004 |
+| RS-92 | `batch:SubmitJob`、ジョブロールがバケットを読む                                           | accepted         | PG-IAM-004 | PG-IAM-004 |
+| RS-93 | `bedrock-agentcore:InvokeCodeInterpreter`、実行ロールがバケットを読む                     | accepted         | PG-IAM-004 | PG-IAM-004 |
+| RS-94 | `ecs:ExecuteCommand`、タスクロールがパラメータ（特定できない）                            | accepted         | PG-IAM-003 | PG-IAM-003 |
+| RS-95 | `ssm:SendCommand`をドキュメントのARNだけに許す                                            | accepted         | accepted   | accepted   |
+- 既存のPatternの組（評価用、ホールドアウト、構成の試し、起動サービス、インシデント、PassRoleの要らない経路、IAMの書き換え、2回目の試し）と、trial-appの24の変形と8つの解答は、各ファイルに記録された最新の結果と同じでした。1件だけ、ホールドアウトのRS-15が受理になりました（`holdout-results.json`の記録は`PG-IAM-003`）。原因はこの変更ではなく、2026-11-21に管理ポリシー`AmazonAPIGatewayPushToCloudWatchLogs`を読むようにしたことです（trial-appの`apigw`と同じ）。RS-15は新しい8つの型を含みません。記録のファイルは編集していません。
+- pathfinding.cloudの91経路は、72件を指摘するようになりました（変更前60件）。増えたのは、予想した12件（`ssm-001`、`ssm-002`、`ec2-002`、`ec2instanceconnect-003`、`ec2-005`、`ecs-006`、`sagemaker-004`、`sagemaker-005`、`apprunner-002`、`batch-002`、`bedrock-002`、`bedrock-004`）です。受理は19件（`bedrock-007`、`glue-002`、`cloudformation-002`、`cloudformation-005`、`codedeploy-001`、`principal-access`の8件、`self-escalation`の6件）です。残りの穴は`docs/COVERAGE.md`にあります。
+- RS-89の正解は、実行中のタスクでECS Execが有効だと仮定しています（タスク定義からは見えません）。
+
 ## 今のコードを使った試用（2026-11-22）
 
 1.1.1の試用と同じアプリ（18の変種）で、npmの1.1.2と、このリポジトリの今のコード（パッケージにしたtarball）を比べました。違いは1つだけです。

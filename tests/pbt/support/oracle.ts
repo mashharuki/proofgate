@@ -260,11 +260,33 @@ export function oracleUnknownTrusts(
 // ARN側のパーティション、リージョン、アカウントはコロンを含みません。専用のトークン（NSTAR）で表します。
 type Wide = Token | { readonly kind: "nstar" };
 const NSTAR: Wide = { kind: "nstar" };
-const RESOURCE_SHAPES: Readonly<Record<ResourceModel["kind"], { head: string; tail: string }>> = {
+// `after` lists what may follow the name (spec proofgate-coverage-expansion, from the ARN formats of the Service
+// Authorization Reference, data-verification.md): an App Runner service ARN is `service/<name>/<id>`, a Batch job
+// definition is `job-definition/<name>` or `job-definition/<name>:<revision>`. Without `after` the ARN ends with the name.
+// 名前の後ろに続きうる部分です（App RunnerのサービスID、Batchのリビジョン）。
+const RESOURCE_SHAPES: Readonly<
+  Record<ResourceModel["kind"], { head: string; tail: string; after?: readonly string[] }>
+> = {
   "lambda-function": { head: ":lambda:", tail: ":function:" },
   "codebuild-project": { head: ":codebuild:", tail: ":project/" },
   "stepfunctions-state-machine": { head: ":states:", tail: ":stateMachine:" },
+  "ec2-instance": { head: ":ec2:", tail: ":instance/" },
+  "ec2-launch-template": { head: ":ec2:", tail: ":launch-template/" },
+  "ecs-task": { head: ":ecs:", tail: ":task/" },
+  "sagemaker-notebook-instance": { head: ":sagemaker:", tail: ":notebook-instance/" },
+  "apprunner-service": { head: ":apprunner:", tail: ":service/", after: ["/"] },
+  "batch-job-definition": { head: ":batch:", tail: ":job-definition/", after: ["", ":"] },
+  "agentcore-runtime": { head: ":bedrock-agentcore:", tail: ":runtime/" },
+  "agentcore-code-interpreter": {
+    head: ":bedrock-agentcore:",
+    tail: ":code-interpreter-custom/",
+  },
 };
+/** The endings of the ARN after the name: nothing, or a separator followed by any run without a colon. */
+const endings = (resource: ResourceModel): Wide[][] =>
+  (RESOURCE_SHAPES[resource.kind].after ?? [""]).map((sep) =>
+    sep === "" ? [] : [...literalTokens(sep), NSTAR],
+  );
 function wideIntersects(a: readonly Wide[], b: readonly Wide[]): boolean {
   const memo = new Map<string, boolean>();
   const runs = (t: Wide | undefined) => t?.kind === "star" || t?.kind === "nstar";
@@ -313,17 +335,18 @@ function resourceDenotes(pattern: string, resource: ResourceModel): boolean {
     resource.nameUnknown === true
       ? [NSTAR]
       : literalTokens(resource.name ?? `_generated_${resource.logicalId}`);
-  if (wideIntersects(compileGlob(pattern), [...arnHead(resource), ...name])) return true;
+  const meets = (n: readonly Wide[]) =>
+    endings(resource).some((end) =>
+      wideIntersects(compileGlob(pattern), [...arnHead(resource), ...n, ...end]),
+    );
+  if (meets(name)) return true;
   // An unnamed resource gets a name from CloudFormation that is unknown at synthesis: a wildcard in the name part of the
   // pattern may match it, a literal name cannot.
   if (!unnamed) return false;
   const tail = RESOURCE_SHAPES[resource.kind].tail;
   const at = pattern.indexOf(tail);
   if (at < 0) return false;
-  return (
-    /[*?]/.test(pattern.slice(at + tail.length)) &&
-    wideIntersects(compileGlob(pattern), [...arnHead(resource), NSTAR])
-  );
+  return /[*?]/.test(pattern.slice(at + tail.length)) && meets([NSTAR]);
 }
 function canChangeResource(
   principal: RoleModel,

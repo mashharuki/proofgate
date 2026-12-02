@@ -1,5 +1,5 @@
 {
-  "description": "Observed results of the pathfinding.cloud coverage benchmark, 2026-11-22 (code of main at be337d3). predictions.json was committed before the run and is not edited. The first run differed from the predictions in 5 paths; two (cloudformation-004, batch-001) were mistakes of the benchmark model (the fallback trust took the service 'iam'; the Batch service role was used instead of the job role) and were corrected in the test; the other three are real differences listed with notes. observed is the first run; observedAfterFix is the result after the launch-supplements fix (apprunner-001, gamelift-001). observedAfterImplicit is the result after the rule of spec proofgate-implicit-role-paths (lambda-003/004/005, codebuild-002/003, stepfunctions-002); it was predicted before the implementation as 52 findings. observedAfterPolicyWrite is the result after the rule PG-IAM-005 of spec proofgate-self-escalation (iam-005, iam-009, iam-012, iam-014, iam-017, iam-019, iam-020, iam-021, run on 2026-11-22); it was predicted before the implementation as 60 findings (52 PG-IAM-004 and 8 PG-IAM-005), and no other path changed.",
+  "description": "Observed results of the pathfinding.cloud coverage benchmark, 2026-11-22 (code of main at be337d3). predictions.json was committed before the run and is not edited. The first run differed from the predictions in 5 paths; two (cloudformation-004, batch-001) were mistakes of the benchmark model (the fallback trust took the service 'iam'; the Batch service role was used instead of the job role) and were corrected in the test; the other three are real differences listed with notes. observed is the first run; observedAfterFix is the result after the launch-supplements fix (apprunner-001, gamelift-001). observedAfterImplicit is the result after the rule of spec proofgate-implicit-role-paths (lambda-003/004/005, codebuild-002/003, stepfunctions-002); it was predicted before the implementation as 52 findings. observedAfterPolicyWrite is the result after the rule PG-IAM-005 of spec proofgate-self-escalation (iam-005, iam-009, iam-012, iam-014, iam-017, iam-019, iam-020, iam-021, run on 2026-11-22); it was predicted before the implementation as 60 findings (52 PG-IAM-004 and 8 PG-IAM-005), and no other path changed. observedAfterCoverage is the result after Step 1 of spec proofgate-coverage-expansion (more role-bearing types: EC2 instances and launch templates, ECS tasks, SageMaker notebooks, App Runner, Batch, Bedrock AgentCore; run on 2026-11-30); it was predicted in that spec (design.md section 5) before the rule code ran as 72 findings (64 PG-IAM-004 and 8 PG-IAM-005) with these 12 new ones, and no other path changed.",
   "summary": {
     "PG-IAM-003": 1,
     "accepted": 46,
@@ -34,7 +34,8 @@
       "id": "apprunner-002",
       "category": "existing-passrole",
       "predicted": "accepted",
-      "observed": "accepted"
+      "observed": "accepted",
+      "observedAfterCoverage": "PG-IAM-004"
     },
     {
       "id": "batch-001",
@@ -46,7 +47,8 @@
       "id": "batch-002",
       "category": "existing-passrole",
       "predicted": "accepted",
-      "observed": "accepted"
+      "observed": "accepted",
+      "observedAfterCoverage": "PG-IAM-004"
     },
     {
       "id": "batch-003",
@@ -64,7 +66,8 @@
       "id": "bedrock-002",
       "category": "existing-passrole",
       "predicted": "accepted",
-      "observed": "accepted"
+      "observed": "accepted",
+      "observedAfterCoverage": "PG-IAM-004"
     },
     {
       "id": "bedrock-003",
@@ -76,7 +79,8 @@
       "id": "bedrock-004",
       "category": "existing-passrole",
       "predicted": "accepted",
-      "observed": "accepted"
+      "observed": "accepted",
+      "observedAfterCoverage": "PG-IAM-004"
     },
     {
       "id": "bedrock-005",
@@ -181,7 +185,8 @@
       "id": "ec2instanceconnect-003",
       "category": "existing-passrole",
       "predicted": "accepted",
-      "observed": "accepted"
+      "observed": "accepted",
+      "observedAfterCoverage": "PG-IAM-004"
     },
     {
       "id": "ec2-001",
@@ -193,7 +198,8 @@
       "id": "ec2-002",
       "category": "existing-passrole",
       "predicted": "accepted",
-      "observed": "accepted"
+      "observed": "accepted",
+      "observedAfterCoverage": "PG-IAM-004"
     },
     {
       "id": "ec2-003",
@@ -205,7 +211,8 @@
       "id": "ec2-005",
       "category": "existing-passrole",
       "predicted": "accepted",
-      "observed": "accepted"
+      "observed": "accepted",
+      "observedAfterCoverage": "PG-IAM-004"
     },
     {
       "id": "ecs-001",
@@ -241,7 +248,8 @@
       "id": "ecs-006",
       "category": "existing-passrole",
       "predicted": "accepted",
-      "observed": "accepted"
+      "observed": "accepted",
+      "observedAfterCoverage": "PG-IAM-004"
     },
     {
       "id": "ecs-007",
@@ -536,13 +544,15 @@
       "id": "sagemaker-004",
       "category": "existing-passrole",
       "predicted": "accepted",
-      "observed": "accepted"
+      "observed": "accepted",
+      "observedAfterCoverage": "PG-IAM-004"
     },
     {
       "id": "sagemaker-005",
       "category": "existing-passrole",
       "predicted": "accepted",
-      "observed": "accepted"
+      "observed": "accepted",
+      "observedAfterCoverage": "PG-IAM-004"
     },
     {
       "id": "scheduler-001",
@@ -554,13 +564,15 @@
       "id": "ssm-001",
       "category": "existing-passrole",
       "predicted": "accepted",
-      "observed": "accepted"
+      "observed": "accepted",
+      "observedAfterCoverage": "PG-IAM-004"
     },
     {
       "id": "ssm-002",
       "category": "existing-passrole",
       "predicted": "accepted",
-      "observed": "accepted"
+      "observed": "accepted",
+      "observedAfterCoverage": "PG-IAM-004"
     },
     {
       "id": "ssm-003",
@@ -640,6 +652,29 @@
     "existing-passrole": {
       "accepted": 16,
       "PG-IAM-004": 6
+    },
+    "self-escalation": {
+      "accepted": 6,
+      "PG-IAM-005": 2
+    },
+    "principal-access": {
+      "accepted": 8,
+      "PG-IAM-005": 6
+    }
+  },
+  "summaryAfterCoverage": {
+    "PG-IAM-004": 64,
+    "accepted": 19,
+    "PG-IAM-005": 8
+  },
+  "byCategoryAfterCoverage": {
+    "new-passrole": {
+      "PG-IAM-004": 46,
+      "accepted": 1
+    },
+    "existing-passrole": {
+      "PG-IAM-004": 18,
+      "accepted": 4
     },
     "self-escalation": {
       "accepted": 6,

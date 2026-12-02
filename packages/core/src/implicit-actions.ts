@@ -55,4 +55,97 @@ export const IMPLICIT_ACTIONS: readonly ImplicitAction[] = [
       "https://docs.aws.amazon.com/step-functions/latest/apireference/API_UpdateStateMachine.html",
     checked: "2026-11-22",
   },
+  // spec proofgate-coverage-expansion, Step 1。出典は`.kiro/specs/proofgate-coverage-expansion/data-verification.md`です。
+  // Evidence for the entries below: data-verification.md of spec proofgate-coverage-expansion (read 2026-11-30).
+  {
+    action: "ssm:sendcommand",
+    kind: "ec2-instance",
+    behavior: "commands that run as root on the instance, which holds the instance-profile role",
+    source: "https://docs.aws.amazon.com/systems-manager/latest/APIReference/API_SendCommand.html",
+    checked: "2026-11-30",
+  },
+  {
+    action: "ssm:startsession",
+    kind: "ec2-instance",
+    behavior: "an interactive shell on the instance",
+    source: "https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager.html",
+    checked: "2026-11-30",
+  },
+  {
+    action: "ec2:modifyinstanceattribute",
+    kind: "ec2-instance",
+    behavior: "the user data, which runs as root when the instance starts",
+    source:
+      "https://docs.aws.amazon.com/AWSEC2/latest/APIReference/API_ModifyInstanceAttribute.html",
+    checked: "2026-11-30",
+  },
+  {
+    action: "ec2-instance-connect:sendsshpublickey",
+    kind: "ec2-instance",
+    behavior: "an SSH key for an OS user of the instance (60 seconds)",
+    source:
+      "https://docs.aws.amazon.com/ec2-instance-connect/latest/APIReference/API_SendSSHPublicKey.html",
+    checked: "2026-11-30",
+  },
+  {
+    action: "ec2:createlaunchtemplateversion",
+    kind: "ec2-launch-template",
+    behavior: "a new version with its own user data, launched with the template's instance profile",
+    source:
+      "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/permissions-for-launch-templates.html",
+    checked: "2026-11-30",
+  },
+  {
+    action: "ecs:executecommand",
+    kind: "ecs-task",
+    behavior: "a shell in a running container, which holds the task role credentials",
+    source: "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-exec.html",
+    checked: "2026-11-30",
+  },
+  {
+    action: "sagemaker:createpresignednotebookinstanceurl",
+    kind: "sagemaker-notebook-instance",
+    behavior: "access to the Jupyter server of the notebook instance",
+    source:
+      "https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_CreatePresignedNotebookInstanceUrl.html",
+    checked: "2026-11-30",
+  },
+  {
+    action: "sagemaker:updatenotebookinstance",
+    kind: "sagemaker-notebook-instance",
+    behavior: "a lifecycle configuration, whose script runs as root with the execution role",
+    source:
+      "https://docs.aws.amazon.com/sagemaker/latest/APIReference/API_UpdateNotebookInstance.html",
+    checked: "2026-11-30",
+  },
+  {
+    action: "apprunner:updateservice",
+    kind: "apprunner-service",
+    behavior: "the image, the source, and the start command that run as the instance role",
+    source: "https://docs.aws.amazon.com/apprunner/latest/api/API_UpdateService.html",
+    checked: "2026-11-30",
+  },
+  {
+    action: "batch:submitjob",
+    kind: "batch-job-definition",
+    behavior: "containerOverrides.command, which runs as the job role",
+    source: "https://docs.aws.amazon.com/batch/latest/APIReference/API_SubmitJob.html",
+    checked: "2026-11-30",
+  },
+  {
+    action: "bedrock-agentcore:invokeagentruntimecommand",
+    kind: "agentcore-runtime",
+    behavior: "a shell command in the agent's container, with its credentials",
+    source:
+      "https://docs.aws.amazon.com/bedrock-agentcore/latest/APIReference/API_InvokeAgentRuntimeCommand.html",
+    checked: "2026-11-30",
+  },
+  {
+    action: "bedrock-agentcore:invokecodeinterpreter",
+    kind: "agentcore-code-interpreter",
+    behavior: "code that runs with the execution role of the custom code interpreter",
+    source:
+      "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/code-interpreter-s3-integration.html",
+    checked: "2026-11-30",
+  },
 ];

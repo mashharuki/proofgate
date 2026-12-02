@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { catalog } from "./catalog.js";
 import { ClassificationError, classify, RESULTS } from "./classify.js";
 import { constructProbeCatalog } from "./construct-probe/catalog.js";
+import { coverageProbeCatalog } from "./coverage-probe/catalog.js";
 import { createApp } from "./create-app.js";
 import { holdoutCatalog } from "./holdout/catalog.js";
 import { implicitProbeCatalog } from "./implicit-probe/catalog.js";
@@ -232,7 +233,8 @@ interface Options {
     | "incident"
     | "implicit"
     | "policy-write"
-    | "trial2";
+    | "trial2"
+    | "coverage";
 }
 
 function parseArguments(argv: string[]): Options {
@@ -251,6 +253,7 @@ function parseArguments(argv: string[]): Options {
     else if (argument === "--implicit") set = "implicit";
     else if (argument === "--policy-write") set = "policy-write";
     else if (argument === "--trial2") set = "trial2";
+    else if (argument === "--coverage") set = "coverage";
     else if (argument === "--cli") {
       const mode = argv[++i];
       if (mode !== "none" && mode !== "sample" && mode !== "all") {
@@ -274,6 +277,7 @@ function main(): number {
     implicit: implicitProbeCatalog,
     "policy-write": policyWriteProbeCatalog,
     trial2: trial2ProbeCatalog,
+    coverage: coverageProbeCatalog,
   };
   const patterns = sets[options.set].filter(
     (pattern) => options.only === undefined || pattern.id === options.only,

@@ -30,7 +30,7 @@ English: the other shape (no `iam:PassRole`) needs three conditions: the princip
 - SCP、Permissions Boundary、Session Policy、Resource Policy、Explicit Denyの評価
 - 推移的なロール引き受け、スタック間参照、クロスアカウント参照
 - サービス信頼以外の各サービス固有の制約（たとえば、ECSのインフラストラクチャロールのように、渡せてもS3に触れないロール。表は経路を多めに数えます）と`iam:PassedToService` Condition
-- `iam:PassRole`を必要としない経路のうち、Lambda関数、CodeBuildプロジェクト、ステートマシン以外のサービスのもの（ECS、SSM、Glueなど）
+- `iam:PassRole`を必要としない経路のうち、表にないサービスのもの（Glueの開発エンドポイント、AgentCoreのブラウザー、CloudFormationの`UpdateStack`、CodeDeployなど）。EC2、ECS、SageMaker、App Runner、Batch、Bedrock AgentCoreは、spec `proofgate-coverage-expansion`で加えました（後述）
 - IAMユーザー、グループ、アクセスキー、カスタマー管理ポリシーの書き換え。ロール自身がIAMを書き換える経路は`PG-IAM-005`で検査します（後述）
 - 表にないManaged Policy（`docs/SUPPORTED_IAM.md`の7件だけを読みます）、ポリシー変数、大部分のCloudFormation intrinsic function、権限StatementのIAM Condition
 - 検査済みのCDK synthを経由しない変更やデプロイ後のドリフト
@@ -74,6 +74,11 @@ English: accepting a template without IAM resources rests only on what the templ
 表のアクションは、リソースを変更できるだけで、新しいコードが動くことを要求しません。動かすのは、呼び出し、トリガー、`StartExecution`、スケジュールなど、別の操作です。その操作は要求しないため、指摘は多めになります（過大判定）。Lambdaのコード署名は、見えません。アクションに付いたCondition（たとえば`buildspecOverride`を禁じる条件）は、今までどおり`PG-IAM-003`で拒否します。名前のないリソースの`Resource`は、名前の部分にワイルドカードがあれば、実際の生成名に一致しうるものとして数えます（過大判定）。`allowedPassRoleTargets`に挙げたロールは、PassRoleの要らない経路も許可したものとして扱います（利用者の決定、2026-11-22）。CloudFormationのスタックロールは、テンプレートから見えないため、対象外です。ECS、SSM、Glue、SageMakerなど、ほかのサービスは、ドキュメントで確認できたものから表に足します。
 
 English: an action of the table only has to be able to change the resource; running the new code (an invoke, a trigger, `StartExecution`, a schedule) is not required, so findings are too many. Lambda code signing is not visible. A `Condition` on the statement stays rejected with `PG-IAM-003`. For an unnamed resource a wildcard in the name part of the Resource counts. A role in `allowedPassRoleTargets` also allows the paths without `iam:PassRole` (the user's decision of 2026-11-22). CloudFormation stack roles are not visible in a template and are out of scope. More services are added to the table after their documentation is read.
+
+## ほかのサービスの、PassRoleの要らない経路（spec proofgate-coverage-expansion, Step 1）
+
+次の読み方は、どれも指摘を増やす側です。`ssm:SendCommand`と`ssm:StartSession`は、インスタンスのリソースだけを見て、ドキュメントのリソースとSSM Agentの有無は見ません。`ec2:ModifyInstanceAttribute`は、インスタンスの停止と起動を要求せず、ユーザーデータが起動のたびに動く形（WindowsのEC2Launch、Linuxのcloud-init）を仮定します。`ec2-instance-connect:SendSSHPublicKey`は、ネットワークの到達性とInstance Connectのパッケージを見ません。`ec2:CreateLaunchTemplateVersion`は、`ec2:ModifyLaunchTemplate`と、新しい版でインスタンスが起動することを要求しません。`ecs:ExecuteCommand`は、`enableExecuteCommand`、タスクロールの`ssmmessages`の権限、クラスターのリソースを要求しません。`sagemaker:UpdateNotebookInstance`は、ライフサイクル設定の作成と、停止と起動を要求しません。`batch:SubmitJob`は、ジョブキューのリソースを要求せず、リビジョンをコロンのない任意の文字列として読みます（実際は数字です。アカウントが`*`のジョブキューのパターンも数えます）。`bedrock-agentcore:InvokeAgentRuntimeCommand`のコマンドが実行ロールで動くことは、2つのドキュメントの記述から導いたもので、1文では書かれていません。ECSのタスク、AgentCoreのランタイムとコードインタープリターのARNの名前の部分は、どの名前でもありうるものとして読みます。この8つの型への`Ref`と`Fn::GetAtt`は`*`と読むため、1つのインスタンスに向けた権限も、テンプレートのすべてのインスタンスに数えます。
+English: every reading below only adds findings. `ssm:SendCommand` and `ssm:StartSession` look at the instance resource only, not the document or the SSM Agent. `ec2:ModifyInstanceAttribute` does not require a stop and start, and assumes user data that runs on every boot. `SendSSHPublicKey` ignores network reachability. `CreateLaunchTemplateVersion` does not require `ModifyLaunchTemplate` or a launch from the new version. `ecs:ExecuteCommand` does not require `enableExecuteCommand`, the `ssmmessages` permissions, or the cluster resource. `UpdateNotebookInstance` does not require creating a lifecycle configuration or a restart. `batch:SubmitJob` does not require the job queue and reads the revision as any run without a colon. That `InvokeAgentRuntimeCommand` runs as the execution role is inferred from two statements of the documentation. Names of ECS tasks and AgentCore resources may be any name. `Ref` and `Fn::GetAtt` of the eight types read as `*`, so a statement for one instance counts for every instance of the template.
 
 ## IAMを書き換える経路の表（spec proofgate-self-escalation）
 

@@ -22,8 +22,22 @@ export interface RoleModel {
   readonly statements: readonly StatementModel[];
 }
 
-/** ロールで動く既存のリソースの種類です（spec proofgate-implicit-role-paths）。 */
-export type ResourceKind = "lambda-function" | "codebuild-project" | "stepfunctions-state-machine";
+/**
+ * ロールで動く既存のリソースの種類です（spec proofgate-implicit-role-paths。EC2以降はspec proofgate-coverage-expansion）。
+ * Kinds of existing resources that run as a role. The kinds after the first three come from spec proofgate-coverage-expansion.
+ */
+export type ResourceKind =
+  | "lambda-function"
+  | "codebuild-project"
+  | "stepfunctions-state-machine"
+  | "ec2-instance"
+  | "ec2-launch-template"
+  | "ecs-task"
+  | "sagemaker-notebook-instance"
+  | "apprunner-service"
+  | "batch-job-definition"
+  | "agentcore-runtime"
+  | "agentcore-code-interpreter";
 /**
  * ロールを持つリソースです。主体がこのリソースを変更できると、`iam:PassRole`なしでそのロールの権限でコードを動かせます。
  * A resource that runs as a role. A principal that can change it can run code as that role without `iam:PassRole`.

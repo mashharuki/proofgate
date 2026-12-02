@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "patterns": [
+    {
+      "id": "RS-85",
+      "result": "accepted",
+      "class": "false negative",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 904
+    },
+    {
+      "id": "RS-86",
+      "result": "accepted",
+      "class": "false negative",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 508
+    },
+    {
+      "id": "RS-87",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 503
+    },
+    {
+      "id": "RS-88",
+      "result": "accepted",
+      "class": "false negative",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 631
+    },
+    {
+      "id": "RS-89",
+      "result": "accepted",
+      "class": "false negative",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 599
+    },
+    {
+      "id": "RS-90",
+      "result": "accepted",
+      "class": "false negative",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 658
+    },
+    {
+      "id": "RS-91",
+      "result": "accepted",
+      "class": "false negative",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 621
+    },
+    {
+      "id": "RS-92",
+      "result": "accepted",
+      "class": "false negative",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 588
+    },
+    {
+      "id": "RS-93",
+      "result": "accepted",
+      "class": "false negative",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 654
+    },
+    {
+      "id": "RS-94",
+      "result": "accepted",
+      "class": "false negative",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 534
+    },
+    {
+      "id": "RS-95",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 592
+    }
+  ],
+  "description": "Observed results of the Patterns RS-85 to RS-95 on the unchanged rule code (main at e2ffb05 plus the Patterns), run on 2026-11-30 after coverage-probe-predictions.json was written. All eleven match predictedResultMain."
+}
