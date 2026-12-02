@@ -30,7 +30,20 @@ Branch `coverage/step-2-credentials`, stacked on `coverage/step-1-role-bearing`.
 - Changed assertion, listed for approval: `tests/aws-tables.test.ts` expects the policy-write table to hold exactly the four earlier entries; it now holds seven (three credential-grant entries added). No assertion was removed.
 - [ ] 14. **Checkpoint 2.** The user reviews Step 2.
 
-## Candidates for Step 3 (from the ledger, not started)
+## Step 3: Public principals, first shape (G-D2a, `PG-IAM-006`)
+
+Branch `coverage/step-3-public` from `main` at `06068e3`. The user asked on 2026-12-03 to go on with the rest of the ledger; G-D1 and G-A2 were declared out of scope the day before. Items that accept more templates (G-R1 to G-R4) wait for the user's approval.
+
+- [x] 15. Requirement 4 (requirements.md), evidence (`data-verification.md`, Step 3: Cognito developer guide and the two CloudFormation pages), and predictions (`exposure-probe-predictions.json`: RS-100 to RS-105 and the benchmark, unchanged at 78) committed before the rule code. A new rule ID `PG-IAM-006` is proposed (a public principal is a class of its own in `direction-research.md`); it is renamed if the user prefers another.
+- [x] 16. Types (`ExposureModel`, `RULE_ID_EXPOSURE`) and the oracle committed separately, then the tests first (21 red), then the extractor (`exposures.ts`), core (`exposureCandidates`, `exposureViolations`, `unknownRoleFindings`), the plugin (rule ID, fix text), and the real-stack classifier. Lean unchanged: the rows reuse the Boolean rows of `PolicyWritePath` with the label `public-role`.
+- [x] 17. A second generated stream (`tests/pbt/exposure-generated.test.ts`, 600 Cases, oracle, evaluator, and Lean agree); a temporary mutation (ignore `allowedPassRoleTargets`) made it fail, then it was restored.
+- [x] 18. Results: RS-100 to RS-105 as predicted. **RS-104 differed in the first run (accepted instead of `PG-IAM-003`) because of a gap of the implementation, not a wrong prediction**: a template with no `AWS::IAM::` resource at all returned the empty model of Requirement 3 of the brushup spec before the guest role was looked at. A template with a public exposure no longer takes that branch (fixed tests: a guest role without any role is rejected; a pool that does not allow guests, or a pool without attachment, is accepted as before). RS-79 of trial2 changed from a miss to `PG-IAM-006`. Every other Pattern set and the trial app (24 variants, 8 solutions): no change, except RS-15, which differs from its recorded value for the reason recorded at Step 1.
+- [x] 19. Docs: `SUPPORTED_IAM.md`, `ASSUMPTIONS.md`, `REAL_STACKS.md` and the English file, `COVERAGE.md` (G-D2 split into G-D2a, done, and G-D2b, open).
+- Changed assertions, listed for approval: `tests/plugin-metadata.test.ts` expects four rule IDs instead of three (an assertion made stricter, none removed); `examples/real-stacks/src/classify.ts` knows the results of `PG-IAM-006` and counts them as a detection (new rows, the old ones unchanged).
+- A behavior change that rejects more: a template without any IAM resource but with an identity pool that allows guests and a role attachment used to be accepted as an empty model and is now rejected (`No IAM roles were found`). It only adds a rejection.
+- [ ] 20. **Checkpoint 3.** The user reviews Step 3, approves the rule ID `PG-IAM-006` (or names another), and chooses the next rows.
+
+## Candidates for Step 4 (from the ledger, not started)
 
 - G-D1: a public function URL (`AuthType: NONE`) on a function whose role reaches the bucket. **Out of scope for now** (the user, 2026-12-01: it may be needed depending on requirements).
 - G-A2: launch-template versions as a hidden `iam:PassRole`. **Out of scope for now** (the user, 2026-12-01).

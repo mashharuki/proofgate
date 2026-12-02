@@ -23,7 +23,7 @@ const roleNamed = (name: string, roles: ReadonlyMap<string, RoleModel>): string 
   )?.logicalId;
 
 /** ロールの値から、テンプレート内のロールを特定します。特定できなければundefinedです。 */
-function identifyRole(
+export function identifyRole(
   value: unknown,
   roles: ReadonlyMap<string, RoleModel>,
   context: ResolveContext,

@@ -9,6 +9,7 @@ import { constructProbeCatalog } from "./construct-probe/catalog.js";
 import { coverageProbeCatalog } from "./coverage-probe/catalog.js";
 import { createApp } from "./create-app.js";
 import { credentialProbeCatalog } from "./credential-probe/catalog.js";
+import { exposureProbeCatalog } from "./exposure-probe/catalog.js";
 import { holdoutCatalog } from "./holdout/catalog.js";
 import { implicitProbeCatalog } from "./implicit-probe/catalog.js";
 import { incidentProbeCatalog } from "./incident-probe/catalog.js";
@@ -236,7 +237,8 @@ interface Options {
     | "policy-write"
     | "trial2"
     | "coverage"
-    | "credentials";
+    | "credentials"
+    | "exposure";
 }
 
 function parseArguments(argv: string[]): Options {
@@ -257,6 +259,7 @@ function parseArguments(argv: string[]): Options {
     else if (argument === "--trial2") set = "trial2";
     else if (argument === "--coverage") set = "coverage";
     else if (argument === "--credentials") set = "credentials";
+    else if (argument === "--exposure") set = "exposure";
     else if (argument === "--cli") {
       const mode = argv[++i];
       if (mode !== "none" && mode !== "sample" && mode !== "all") {
@@ -282,6 +285,7 @@ function main(): number {
     trial2: trial2ProbeCatalog,
     coverage: coverageProbeCatalog,
     credentials: credentialProbeCatalog,
+    exposure: exposureProbeCatalog,
   };
   const patterns = sets[options.set].filter(
     (pattern) => options.only === undefined || pattern.id === options.only,

@@ -17,6 +17,8 @@ A second shape needs no `iam:PassRole` (spec `proofgate-implicit-role-paths`): a
 
 A third rule, `PG-IAM-005` (spec `proofgate-self-escalation`), reports a role that can change IAM itself: a self-grant (`iam:PutRolePolicy` or `iam:AttachRolePolicy` on its own role), a take-over (`iam:UpdateAssumeRolePolicy` on another role that reaches a protected bucket), or a creation grant (`iam:CreateRole` with a grant action on intersecting role-ARN Resources). A self-grant is reported even if the role reaches no bucket today; administrator roles are reported. `allowedPolicyWriters` allows a role that writes IAM on purpose.
 
+A fourth rule, `PG-IAM-006` (spec `proofgate-coverage-expansion`, Step 3), reports a role that anyone on the internet can use: the guest (unauthenticated) role of a Cognito identity pool that reaches a protected bucket. `allowedPassRoleTargets` allows it. It is on `coverage/step-3-public` and waits for the user's approval of the rule ID.
+
 ## Users
 
 - Platform and security engineers who own CDK-based AWS infrastructure and need deploy-time guardrails.

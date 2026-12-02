@@ -4,6 +4,7 @@ import type {
   StatementModel,
   UnsupportedFinding,
 } from "@proofgate-cdk/model";
+import { parseExposures } from "./exposures.js";
 import { parseManagedPolicies } from "./managed-policies.js";
 import { type ResolveContext, resolveResources, resolveValue } from "./resolve.js";
 import { parseRoleBearingResources } from "./resources.js";
@@ -407,7 +408,15 @@ export function extractStack(template: unknown): ExtractionResult {
   // IAMリソースが1つもないテンプレートは、検査するプリンシパルがないため、空のモデルを返します
   // （spec proofgate-brushup, 要件3）。「証明済み」ではなく「このテンプレートにIAMプリンシパルがない」という意味です。
   // A template without any IAM resource returns an empty model: there is no principal to check. It does not mean "proved safe".
-  if (unsupported.length === 0 && roles.size === 0 && hasNoIamResources(template)) {
+  // ただし、公開された主体がロールの資格情報を得る設定（Cognitoのゲストロール）があるテンプレートは、空のモデルで受理しません。
+  // ロールを特定できない設定は、検査できないものとして拒否します（spec proofgate-coverage-expansion, Step 3）。
+  // A template with a public exposure (a Cognito guest role) is not accepted as an empty model: the role it names cannot be checked.
+  if (
+    unsupported.length === 0 &&
+    roles.size === 0 &&
+    hasNoIamResources(template) &&
+    parseExposures(template.Resources, roles, context).length === 0
+  ) {
     return { model: { version: "1", roles: [] }, unsupported };
   }
   // 検査対象が空のときに定理が自明に成立する「空虚な証明」を防ぎます。
@@ -425,11 +434,14 @@ export function extractStack(template: unknown): ExtractionResult {
   if (unsupported.length > 0) return { unsupported };
   // ロールで動くリソース（spec proofgate-implicit-role-paths）。ないときは`resources`を付けません（既存のモデルを変えないためです）。
   const resources = parseRoleBearingResources(template.Resources, roles, context);
+  // 公開された主体が資格情報を得られる設定（spec proofgate-coverage-expansion, Step 3）。ないときは`exposures`を付けません。
+  const exposures = parseExposures(template.Resources, roles, context);
   return {
     model: {
       version: "1",
       roles: [...roles.values()].sort((a, b) => a.logicalId.localeCompare(b.logicalId)),
       ...(resources.length > 0 ? { resources } : {}),
+      ...(exposures.length > 0 ? { exposures } : {}),
     },
     unsupported,
   };

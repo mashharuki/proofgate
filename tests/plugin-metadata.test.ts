@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ProofGateValidator } from "@proofgate-cdk/cdk-plugin";
-import { RULE_ID, RULE_ID_POLICY_WRITE } from "@proofgate-cdk/model";
+import { RULE_ID, RULE_ID_EXPOSURE, RULE_ID_POLICY_WRITE } from "@proofgate-cdk/model";
 import { describe, expect, it } from "vitest";
 
 // spec proofgate-kiroween-submission, R4.6: CDKのレポートに出る版とルールIDが、公開するパッケージと一致することを確かめます。
@@ -21,7 +21,7 @@ describe("plugin metadata", () => {
   });
   it("lists every rule ID it can report", () => {
     expect([...plugin.ruleIds].sort()).toEqual(
-      ["PG-IAM-003", RULE_ID, RULE_ID_POLICY_WRITE].sort(),
+      ["PG-IAM-003", RULE_ID, RULE_ID_POLICY_WRITE, RULE_ID_EXPOSURE].sort(),
     );
   });
 });

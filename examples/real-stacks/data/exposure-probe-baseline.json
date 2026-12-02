@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "patterns": [
+    {
+      "id": "RS-100",
+      "result": "accepted",
+      "class": "false negative",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 2007
+    },
+    {
+      "id": "RS-101",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 438
+    },
+    {
+      "id": "RS-102",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 431
+    },
+    {
+      "id": "RS-103",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 439
+    },
+    {
+      "id": "RS-104",
+      "result": "accepted",
+      "class": "false negative",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 7
+    },
+    {
+      "id": "RS-105",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 426
+    }
+  ],
+  "description": "Observed results of the Patterns RS-100 to RS-105 on the extractor of main (06068e3, without the reading of Cognito guest roles), run on 2026-12-03 after exposure-probe-predictions.json was committed. All six match predictedResultMain."
+}

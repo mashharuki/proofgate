@@ -1,4 +1,5 @@
 import type {
+  ExposureModel,
   ProofGateConfig,
   ResourceModel,
   RoleModel,
@@ -7,7 +8,7 @@ import type {
   UnsupportedFinding,
   Violation,
 } from "@proofgate-cdk/model";
-import { RULE_ID, RULE_ID_POLICY_WRITE } from "@proofgate-cdk/model";
+import { RULE_ID, RULE_ID_EXPOSURE, RULE_ID_POLICY_WRITE } from "@proofgate-cdk/model";
 import { BUCKET_GRANT_ACTIONS, LAUNCH_ACTIONS, OBJECT_ACTIONS } from "./aws-tables.generated.js";
 import { IMPLICIT_ACTIONS } from "./implicit-actions.js";
 import { LAUNCH_SUPPLEMENTS } from "./launch-supplements.js";
@@ -468,7 +469,7 @@ export function unknownRoleFindings(
   model: StackModel,
   _config: ProofGateConfig,
 ): UnsupportedFinding[] {
-  return (model.resources ?? [])
+  const changeable = (model.resources ?? [])
     .filter(
       (resource) =>
         resource.roleUnknown === true &&
@@ -477,6 +478,68 @@ export function unknownRoleFindings(
     .map((resource) => ({
       sourcePath: resource.sourcePath,
       reason: `${resource.logicalId} runs as a role that ProofGate cannot identify, and a principal can change it`,
+    }));
+  // 公開された主体が資格情報を得るロールを特定できないときも拒否します（spec proofgate-coverage-expansion, Step 3）。
+  // An exposure whose role cannot be identified is rejected too: ProofGate cannot tell what the public can reach.
+  const exposed = (model.exposures ?? [])
+    .filter((exposure) => exposure.roleUnknown === true)
+    .map((exposure) => ({
+      sourcePath: exposure.sourcePath,
+      reason: `${exposure.logicalId} gives guests of an identity pool the credentials of a role that ProofGate cannot identify`,
+    }));
+  return [...changeable, ...exposed];
+}
+// ---------------------------------------------------------------------------------------------------------------
+// 公開された主体の経路（spec proofgate-coverage-expansion, Step 3）: PG-IAM-006。CognitoのIDプールのゲストロールを、
+// 誰でも（インターネット上の誰でも）使えます。そのロールが保護バケットに届くとき、経路があります。
+// ロールが`allowedPassRoleTargets`にあるときは除きます（除いた行も、`notExempt`がfalseの行としてLeanへ渡します）。
+// Leanの行は、`PolicyWritePath`のBooleanの行を使います（`canWrite`は「公開されている」、`reachesAfterWrite`は「ロールがバケットに届く」）。
+// `shape`は説明用のラベルで、判定には使いません。
+// Public principals: the guest role of a Cognito identity pool is usable by anyone on the internet. It is a path when that role
+// reaches a protected bucket. The rows reuse `PolicyWritePath` (`canWrite` means "is public", `reachesAfterWrite` means "the
+// role reaches the bucket"); `shape` is a label that no theorem reads.
+// ---------------------------------------------------------------------------------------------------------------
+function exposureCandidates(model: StackModel, config: ProofGateConfig): PolicyWriteCandidate[] {
+  const candidates: PolicyWriteCandidate[] = [];
+  const roles = new Map(model.roles.map((role) => [role.logicalId, role]));
+  for (const exposure of model.exposures ?? []) {
+    const target =
+      exposure.roleLogicalId === undefined ? undefined : roles.get(exposure.roleLogicalId);
+    if (target === undefined) continue;
+    for (const bucketArn of config.protectedBucketArns) {
+      candidates.push({
+        kind: "public-role",
+        principal: { logicalId: exposure.logicalId },
+        target,
+        bucketArn,
+        write: [],
+        bucketAccess: bucketAccessStatements(target, bucketArn),
+        canWrite: true,
+        reachesAfterWrite: bucketAccessStatements(target, bucketArn).length > 0,
+        notExempt: config.allowedPassRoleTargets?.includes(target.logicalId) !== true,
+        exposure,
+      });
+    }
+  }
+  return candidates;
+}
+function exposureViolations(model: StackModel, config: ProofGateConfig): Violation[] {
+  return exposureCandidates(model, config)
+    .filter((c) => c.canWrite && c.reachesAfterWrite && c.notExempt)
+    .map((c) => ({
+      ruleId: RULE_ID_EXPOSURE,
+      principalLogicalId: c.principal.logicalId,
+      targetRoleLogicalId: c.target.logicalId,
+      protectedBucketArn: c.bucketArn,
+      sourcePaths: [
+        ...new Set(
+          [
+            c.exposure?.sourcePath ?? "",
+            ...c.bucketAccess.map((statement) => statement.sourcePath),
+          ].filter((path) => path !== ""),
+        ),
+      ],
+      explanation: `${c.target.logicalId} is the guest role of identity pool ${c.exposure?.poolLogicalId ?? "(outside the template)"} (${c.principal.logicalId}), so anyone on the internet can get its credentials; ${c.target.logicalId} can access protected bucket ${c.bucketArn}.`,
     }));
 }
 // ---------------------------------------------------------------------------------------------------------------
@@ -488,10 +551,16 @@ export function unknownRoleFindings(
 // Pが allowedPolicyWriters にあれば3つとも除く。Tが allowedPassRoleTargets にあれば乗っ取りを除く。
 // 除外された組も、Leanには行として渡す（notExemptがfalse）。
 // ---------------------------------------------------------------------------------------------------------------
-type PolicyWriteKind = "self-grant" | "creation-grant" | "take-over" | "credential-grant";
+type PolicyWriteKind =
+  | "self-grant"
+  | "creation-grant"
+  | "take-over"
+  | "credential-grant"
+  | "public-role";
 interface PolicyWriteCandidate {
   readonly kind: PolicyWriteKind;
-  readonly principal: RoleModel;
+  /** 公開された主体の経路では、主体はロールではなく、ロールを結び付けるリソースです（`logicalId`だけを使います）。 */
+  readonly principal: Pick<RoleModel, "logicalId">;
   readonly target: RoleModel;
   readonly bucketArn: string;
   readonly write: readonly StatementModel[];
@@ -499,6 +568,8 @@ interface PolicyWriteCandidate {
   readonly canWrite: boolean;
   readonly reachesAfterWrite: boolean;
   readonly notExempt: boolean;
+  /** 公開された主体の経路だけが持ちます。 */
+  readonly exposure?: ExposureModel;
 }
 const policyActions = (shape: PolicyWriteShape): string[] =>
   POLICY_WRITE_ACTIONS.filter((entry) => entry.shape === shape).map((entry) => entry.action);
@@ -725,7 +796,11 @@ export function evaluate(model: StackModel, config: ProofGateConfig): Violation[
       explanation: `${c.principal.logicalId} can change ${c.resource.logicalId} (${[...actions].join(", ")}), which runs as ${c.target.logicalId}; ${c.target.logicalId} can access protected bucket ${c.bucketArn}.`,
     });
   }
-  return [...violations, ...policyWriteViolations(model, config)];
+  return [
+    ...violations,
+    ...policyWriteViolations(model, config),
+    ...exposureViolations(model, config),
+  ];
 }
 /**
  * 渡せて保護バケットに届くロールが、起動アクションの表のどの値にもないサービスを信頼しているときの指摘です（design 5.4）。
@@ -940,7 +1015,11 @@ export function generateLean(
   const method = native ? "native_decide" : "kernel";
   const tactic = native ? "native_decide" : "decide +kernel";
   const implicit = implicitCandidates(model, config);
-  const policyWrite = policyWriteCandidates(model, config);
+  // 公開された主体の行も、同じ形の3つ目の一覧に入れます（上のコメントを参照）。
+  const policyWrite = [
+    ...policyWriteCandidates(model, config),
+    ...exposureCandidates(model, config),
+  ];
   const implicitRows = implicit.map(
     ({ principal, resource, target, bucketArn, change, bucketAccess }) =>
       `{ principal := ${leanString(principal.logicalId)}, resource := ${leanString(resource.logicalId)}, target := ${leanString(target.logicalId)}, protectedResource := ${leanString(bucketArn)}, canChange := ${change.length > 0}, runsAsTarget := true, targetCanAccess := ${bucketAccess.length > 0} }`,

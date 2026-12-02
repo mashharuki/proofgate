@@ -13,6 +13,15 @@ export const RESULTS = [
   "PG-IAM-003+PG-IAM-005",
   "PG-IAM-004+PG-IAM-005",
   "PG-IAM-003+PG-IAM-004+PG-IAM-005",
+  // spec proofgate-coverage-expansion, Step 3: PG-IAM-006 (public principals). The ids are joined in sorted order.
+  "PG-IAM-006",
+  "PG-IAM-003+PG-IAM-006",
+  "PG-IAM-004+PG-IAM-006",
+  "PG-IAM-005+PG-IAM-006",
+  "PG-IAM-003+PG-IAM-004+PG-IAM-006",
+  "PG-IAM-003+PG-IAM-005+PG-IAM-006",
+  "PG-IAM-004+PG-IAM-005+PG-IAM-006",
+  "PG-IAM-003+PG-IAM-004+PG-IAM-005+PG-IAM-006",
 ] as const;
 
 /** 分類の名前です。 */
@@ -42,7 +51,8 @@ export function classify({ groundTruth, inScope, result }: ClassifyInput): Class
   if (!(RESULTS as readonly string[]).includes(result)) {
     throw new ClassificationError(`Unknown result: ${String(result)}`);
   }
-  const detected = result.includes("PG-IAM-004") || result.includes("PG-IAM-005");
+  const detected =
+    result.includes("PG-IAM-004") || result.includes("PG-IAM-005") || result.includes("PG-IAM-006");
   const unsupportedOnly = result === "PG-IAM-003";
   const accepted = result === "accepted";
 

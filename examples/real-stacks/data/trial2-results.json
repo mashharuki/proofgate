@@ -60,7 +60,9 @@
       "predictedResultMain": "accepted",
       "observed": "accepted",
       "class": "false negative",
-      "reasons": []
+      "reasons": [],
+      "observedAfterExposure": "PG-IAM-006",
+      "note": "After Step 3 of spec proofgate-coverage-expansion (2026-12-03) the guest role of the identity pool is reported with PG-IAM-006 (the miss was gap G-D2 of docs/COVERAGE.md)."
     },
     {
       "id": "RS-80",
