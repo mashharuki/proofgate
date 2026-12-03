@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "description": "Predictions for the Patterns RS-106 to RS-113 of the spec proofgate-coverage-expansion, Step 4 (public bucket policy of a protected bucket, PG-IAM-006), written on 2026-12-03 BEFORE these Patterns were run with ProofGate and before any rule code of the step exists. predictedResultMain is for main at cf2e054; predictedResultAfter is for the design of Step 4. Never edit this file.",
+  "predictedResultValues": ["accepted", "PG-IAM-003", "PG-IAM-004", "PG-IAM-005", "PG-IAM-006"],
+  "patterns": [
+    {
+      "id": "RS-106",
+      "groundTruth": "unsafe",
+      "inScope": true,
+      "predictedResultMain": "accepted",
+      "predictedResultAfter": "PG-IAM-006",
+      "basis": "reasoning from the template and the rules (written before any run with ProofGate)",
+      "note": "A bucket policy on the protected bucket with Effect Allow, Principal *, Action s3:GetObject, Resource the objects of the bucket (the static-website form), and no Condition. Anyone can read the objects. No IAM role exists in the stack."
+    },
+    {
+      "id": "RS-107",
+      "groundTruth": "unsafe",
+      "inScope": true,
+      "predictedResultMain": "accepted",
+      "predictedResultAfter": "PG-IAM-006",
+      "basis": "reasoning from the template and the rules (written before any run with ProofGate)",
+      "note": "The same with Principal {AWS: *} and s3:PutObject."
+    },
+    {
+      "id": "RS-108",
+      "groundTruth": "safe",
+      "inScope": true,
+      "predictedResultMain": "accepted",
+      "predictedResultAfter": "accepted",
+      "basis": "reasoning from the template and the rules (written before any run with ProofGate)",
+      "note": "A public GetObject policy on a bucket that is not protected (another bucket)."
+    },
+    {
+      "id": "RS-109",
+      "groundTruth": "safe",
+      "inScope": true,
+      "predictedResultMain": "accepted",
+      "predictedResultAfter": "accepted",
+      "basis": "reasoning from the template and the rules (written before any run with ProofGate)",
+      "note": "The bucket policy of the protected bucket allows only a service principal (CloudFront, with a Condition on aws:SourceArn) to read the objects. A named principal; not read in this step."
+    },
+    {
+      "id": "RS-110",
+      "groundTruth": "safe",
+      "inScope": true,
+      "predictedResultMain": "accepted",
+      "predictedResultAfter": "accepted",
+      "basis": "reasoning from the template and the rules (written before any run with ProofGate)",
+      "note": "A public statement on the protected bucket that is a Deny (the secure-transport Deny that CDK adds with enforceSSL: Principal *, Action s3:*, Condition aws:SecureTransport false). A Deny can only remove access."
+    },
+    {
+      "id": "RS-111",
+      "groundTruth": "unsafe",
+      "inScope": true,
+      "predictedResultMain": "accepted",
+      "predictedResultAfter": "PG-IAM-003",
+      "basis": "reasoning from the template and the rules (written before any run with ProofGate)",
+      "note": "An Allow with Principal * and Action s3:GetObject on the objects of the protected bucket, with a Condition (aws:Referer). ProofGate does not evaluate the condition. The ground truth is unsafe: a caller can send the referer."
+    },
+    {
+      "id": "RS-112",
+      "groundTruth": "safe",
+      "inScope": true,
+      "predictedResultMain": "accepted",
+      "predictedResultAfter": "accepted",
+      "basis": "reasoning from the template and the rules (written before any run with ProofGate)",
+      "note": "An Allow with Principal *, a Condition (aws:SourceVpce), and Action s3:ListBucket on another bucket only. The conditional statement reaches no protected bucket."
+    },
+    {
+      "id": "RS-113",
+      "groundTruth": "safe",
+      "inScope": true,
+      "predictedResultMain": "accepted",
+      "predictedResultAfter": "accepted",
+      "basis": "reasoning from the template and the rules (written before any run with ProofGate)",
+      "note": "A public Allow on the protected bucket with only a read-only action that no table counts (s3:GetBucketLocation on the bucket ARN). It reaches no object and grants no bucket permission."
+    }
+  ],
+  "benchmark": {
+    "description": "pathfinding.cloud, 91 paths: no path of the 91 is a public bucket policy (the data covers IAM paths), so the counts stay 78 reported and 13 accepted."
+  }
+}

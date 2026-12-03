@@ -1,5 +1,6 @@
 import { ProofGateValidator } from "@proofgate-cdk/cdk-plugin";
 import { App, Validations } from "aws-cdk-lib";
+import { bucketPolicyProbeCatalog } from "./bucket-policy-probe/catalog.js";
 import { catalog, selectPattern } from "./catalog.js";
 import { PROTECTED_BUCKET_ARN } from "./config.js";
 import { constructProbeCatalog } from "./construct-probe/catalog.js";
@@ -37,6 +38,7 @@ export function createApp(options: CreateAppOptions): App {
     ...coverageProbeCatalog,
     ...credentialProbeCatalog,
     ...exposureProbeCatalog,
+    ...bucketPolicyProbeCatalog,
   ]);
   pattern.build(app);
   if (options.gated) {

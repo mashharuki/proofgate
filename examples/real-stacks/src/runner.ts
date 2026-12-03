@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { bucketPolicyProbeCatalog } from "./bucket-policy-probe/catalog.js";
 import { catalog } from "./catalog.js";
 import { ClassificationError, classify, RESULTS } from "./classify.js";
 import { constructProbeCatalog } from "./construct-probe/catalog.js";
@@ -238,7 +239,8 @@ interface Options {
     | "trial2"
     | "coverage"
     | "credentials"
-    | "exposure";
+    | "exposure"
+    | "bucket-policy";
 }
 
 function parseArguments(argv: string[]): Options {
@@ -260,6 +262,7 @@ function parseArguments(argv: string[]): Options {
     else if (argument === "--coverage") set = "coverage";
     else if (argument === "--credentials") set = "credentials";
     else if (argument === "--exposure") set = "exposure";
+    else if (argument === "--bucket-policy") set = "bucket-policy";
     else if (argument === "--cli") {
       const mode = argv[++i];
       if (mode !== "none" && mode !== "sample" && mode !== "all") {
@@ -286,6 +289,7 @@ function main(): number {
     coverage: coverageProbeCatalog,
     credentials: credentialProbeCatalog,
     exposure: exposureProbeCatalog,
+    "bucket-policy": bucketPolicyProbeCatalog,
   };
   const patterns = sets[options.set].filter(
     (pattern) => options.only === undefined || pattern.id === options.only,

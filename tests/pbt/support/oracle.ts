@@ -500,6 +500,23 @@ function exposurePaths(model: StackModel, config: ProofGateConfig): OraclePath[]
   const found: OraclePath[] = [];
   const roles = new Map(model.roles.map((role) => [role.logicalId, role]));
   for (const exposure of model.exposures ?? []) {
+    // A public bucket policy statement (spec proofgate-coverage-expansion, Step 4): it reaches a protected bucket by the
+    // same notion of S3 access as a role's statements. A conditional statement is not a path; it is a rejection (below).
+    // There is no exemption.
+    if (exposure.kind === "s3-bucket-policy") {
+      if (exposure.conditional === true) continue;
+      const pseudo: RoleModel = {
+        logicalId: exposure.logicalId,
+        trustServices: [],
+        statements: exposure.statements ?? [],
+      };
+      for (const bucketArn of config.protectedBucketArns) {
+        if (canReachBucket(pseudo, bucketArn)) {
+          found.push({ principal: exposure.logicalId, target: exposure.logicalId, bucketArn });
+        }
+      }
+      continue;
+    }
     const target =
       exposure.roleLogicalId === undefined ? undefined : roles.get(exposure.roleLogicalId);
     if (target === undefined) continue;
@@ -512,10 +529,26 @@ function exposurePaths(model: StackModel, config: ProofGateConfig): OraclePath[]
   }
   return found;
 }
-/** An exposure with an unidentified role is a rejection (PG-IAM-003). */
-export function oracleUnknownExposures(model: StackModel): { readonly exposure: string }[] {
+/**
+ * An exposure that cannot be checked is a rejection (PG-IAM-003): a Cognito guest role that cannot be identified, and a
+ * conditional public bucket policy statement that reaches a protected bucket.
+ */
+export function oracleUnknownExposures(
+  model: StackModel,
+  config?: ProofGateConfig,
+): { readonly exposure: string }[] {
   return (model.exposures ?? [])
-    .filter((exposure) => exposure.roleUnknown === true)
+    .filter((exposure) => {
+      if (exposure.roleUnknown === true) return true;
+      if (exposure.kind !== "s3-bucket-policy" || exposure.conditional !== true) return false;
+      if (config === undefined) return false;
+      const pseudo: RoleModel = {
+        logicalId: exposure.logicalId,
+        trustServices: [],
+        statements: exposure.statements ?? [],
+      };
+      return config.protectedBucketArns.some((bucketArn) => canReachBucket(pseudo, bucketArn));
+    })
     .map((exposure) => ({ exposure: exposure.logicalId }));
 }
 /** モデルが危険か安全かを返します。 */

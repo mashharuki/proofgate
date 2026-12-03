@@ -2,6 +2,39 @@
 
 All published packages (`@proofgate-cdk/model`, `@proofgate-cdk/extractor`, `@proofgate-cdk/core`, `@proofgate-cdk/cdk-plugin`) share one version.
 
+## Unreleased
+
+Not published to npm. The packages are still at 1.3.2; this section lists what is in `main` after 1.3.2 (spec `proofgate-coverage-expansion`, 2026-11-30 to 2026-12-03, PR #87 to #89 and the work after them). A new rule ID and a larger set of findings make this a minor version (proposal: 1.4.0), but the version number is not changed here.
+
+Upgrade notes: every change only adds findings or rejections; no verdict turns from unsafe to safe. A stack that was accepted can now get `PG-IAM-004`, `PG-IAM-005`, or the new `PG-IAM-006`, or be rejected with `PG-IAM-003`. `Violation.ruleId` of `@proofgate-cdk/model` gains `"PG-IAM-006"`, and `ProofGateValidator.ruleIds` lists four IDs. `StackModel` gains an optional `exposures` field and `ResourceKind` gains eight kinds. The generated Lean module has the same structure, and the Lean sources are unchanged. Against 1.3.2, the 24 trial-app variants and 8 solutions give the same results, the earlier realistic Patterns give the same results (one difference, RS-15, comes from the managed-policy reading of 2026-11-21, not from these changes), and the pathfinding.cloud benchmark goes from 60 to 78 of 91 reported.
+
+### Added: paths without `iam:PassRole` on eight more resource types (`PG-IAM-004`)
+
+A principal that can change an existing resource that already runs as a role reaches whatever the role reaches. The table of changing actions now covers, besides Lambda, CodeBuild, and Step Functions: EC2 instances through their instance profile (`ssm:SendCommand`, `ssm:StartSession`, `ec2:ModifyInstanceAttribute`, `ec2-instance-connect:SendSSHPublicKey`), EC2 launch templates (`ec2:CreateLaunchTemplateVersion`), ECS task definitions (`ecs:ExecuteCommand`), SageMaker notebook instances (`CreatePresignedNotebookInstanceUrl`, `UpdateNotebookInstance`), App Runner (`UpdateService`), Batch job definitions (`SubmitJob`), and Bedrock AgentCore runtimes and custom code interpreters (`InvokeAgentRuntimeCommand`, `InvokeCodeInterpreter`). Twelve actions, each with a documentation row in `.kiro/specs/proofgate-coverage-expansion/data-verification.md`. `glue:UpdateDevEndpoint` and the AgentCore browser actions are not in the table because their pages do not say which role the code uses. A missing task role of an ECS task definition or job role of a Batch job definition is read as a role that cannot be identified (a container on EC2 capacity can reach the instance role). The value resolver is unchanged for these types, so a statement for one instance counts for every instance of the template (more findings).
+
+### Added: credentials of IAM users (`PG-IAM-005`)
+
+A role that holds `iam:CreateAccessKey`, `iam:CreateLoginProfile`, or `iam:UpdateLoginProfile` on a `Resource` that may denote an IAM user ARN is reported, because it can act as that user. Users are not in the template, so the user is read as reaching every protected bucket. `allowedPolicyWriters` allows it. A `*` of a pattern may stand for a colon and a user `Path` may hold one, so even `arn:aws:iam::*:role/ci-*` matches a user ARN (RS-98).
+
+### Added: public principals, the new rule `PG-IAM-006`
+
+- **The guest role of a Cognito identity pool.** The unauthenticated role of an `AWS::Cognito::IdentityPoolRoleAttachment` can be used by anyone on the internet. It is reported when the pool allows guest identities (or the setting cannot be read) and the role reaches a protected bucket. A guest role that cannot be identified is `PG-IAM-003`. `allowedPassRoleTargets` allows a role.
+- **A public bucket policy of a protected bucket.** An `Allow` statement of an `AWS::S3::BucketPolicy` with `Principal: "*"` or `{"AWS": "*"}` that reaches a protected bucket is reported, one finding per statement and bucket, with no exemption (a bucket that is public on purpose should not be in `protectedBucketArns`). A statement with a `Condition`, a `NotPrincipal`, or a `Principal` that cannot be read is `PG-IAM-003` when it would reach a protected bucket without its condition. `Deny` statements and `Allow` statements for named principals are not read. A stack with such a statement is checked even without any IAM role.
+
+### Changed: two templates that were accepted are now rejected
+
+A template with no IAM resource but with an identity pool that allows guests and a role attachment was accepted as an empty model; it is now rejected ("No IAM roles were found") because the guest role it names cannot be checked. A stack with a public bucket policy statement is checked instead of being accepted as an empty model or refused for having no role.
+
+### Added: a list of known gaps
+
+`docs/COVERAGE.md` lists the unsafe layouts that ProofGate still misses, the safe ones it rejects, and the protected assets it does not cover, one row per gap with its source, effort, and direction (findings only, or also more accepted templates; the latter need the user's approval). Out of scope on purpose: public function URLs (G-D1) and launch-template versions as a hidden `iam:PassRole` (G-A2).
+
+### Evidence
+
+- Predictions were committed before the rule code for every step. 29 new realistic Patterns (RS-85 to RS-113; 113 in all, 84 in 1.3.2) match them, with the differences recorded: RS-98 (a wrong prediction of ours, a user `Path` may hold a colon), and RS-104, RS-106, RS-107, RS-111 (gaps of our implementation, found by the predictions and fixed before the merge).
+- Each new rule has a stream of generated models on its own random seed (oracle, evaluator, and Lean agree); a temporary mutation of the evaluator made each stream fail.
+- pathfinding.cloud: 78 of 91 paths reported (60 in 1.3.2): 64 `PG-IAM-004` and 14 `PG-IAM-005`. 13 are accepted: the paths of the browser and the Glue dev endpoint, CloudFormation, CodeDeploy, role chains, and the user and group policy actions (a role gains nothing from those).
+- Lean is unchanged. The rows of the new shapes reuse the Boolean rows of `PolicyWritePath`, so for them Lean checks Booleans that TypeScript computes, like `PG-IAM-005`.
 ## 1.3.2 - 2026-11-29
 
 Upgrade notes: one verdict change, in one direction. A template whose `Resource` uses `Fn::Select` of a literal list or of a `Fn::Split` was `PG-IAM-003` before and is now read, so it can be accepted or can get `PG-IAM-004` and `PG-IAM-005` findings that were hidden behind the rejection. Nothing that was reported before is dropped. No change to the API or to the Lean project.

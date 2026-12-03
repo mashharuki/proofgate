@@ -295,6 +295,24 @@ Six Patterns were run with `pnpm real-stacks --exposure` after their predictions
 - The other Pattern sets and the trial app give the same results as before. The 91 pathfinding.cloud paths contain no public-principal path, so the count stays at 78.
 - The ground truth assumes that anyone can get the credentials of a guest identity (unless the pool setting changes).
 
+## Bucket policy of a protected bucket (RS-106 to RS-113, spec proofgate-coverage-expansion, Step 4, 2026-12-03)
+
+Eight Patterns were run with `pnpm real-stacks --bucket-policy` after their predictions were committed (`bucket-policy-probe-predictions.json`). These stacks have no IAM role. On the code before the change all eight were accepted (`bucket-policy-probe-baseline.json`).
+
+| ID     | Pattern                                                                   | Ground truth | Before   | Predicted  | Observed   |
+| ------ | ------------------------------------------------------------------------- | ------------ | -------- | ---------- | ---------- |
+| RS-106 | A public GetObject policy on the protected bucket (website form)          | unsafe       | accepted | PG-IAM-006 | PG-IAM-006 |
+| RS-107 | A public PutObject policy, as `{AWS: *}`                                  | unsafe       | accepted | PG-IAM-006 | PG-IAM-006 |
+| RS-108 | A public policy on a bucket that is not protected                         | safe         | accepted | accepted   | accepted   |
+| RS-109 | A CloudFront service principal with a Condition                           | safe         | accepted | accepted   | accepted   |
+| RS-110 | The secure-transport Deny of CDK's `enforceSSL`                           | safe         | accepted | accepted   | accepted   |
+| RS-111 | `Principal: *` GetObject with an `aws:Referer` Condition                  | unsafe       | accepted | PG-IAM-003 | PG-IAM-003 |
+| RS-112 | A conditional public statement on another bucket only                     | safe         | accepted | accepted   | accepted   |
+| RS-113 | A public `s3:GetBucketLocation` on the protected bucket (bucket ARN only) | safe         | accepted | accepted   | accepted   |
+- All eight match the predictions in the end, but in the first run after the extractor change RS-106, RS-107, and RS-111 were accepted. The predictions were not wrong; the implementation had a gap: the plugin continued past every model without roles (the empty-model rule of Requirement 3 of spec `proofgate-brushup`), so these stacks were never evaluated. A model with a public exposure is now evaluated even without a role, and the results match (`tests/bucket-policy-plugin.test.ts`). The predictions file is not edited. It is the same kind of gap as RS-104 of Step 3, this time in the plugin.
+- The other Pattern sets and the trial app give the same results as before. The 91 pathfinding.cloud paths contain no bucket-policy path, so the count stays at 78.
+- The ground truth of RS-111 assumes that a caller can send any `Referer` header.
+
 ## Trial with the current code (2026-11-22)
 
 The same app as the 1.1.1 trial (18 variants) was run with 1.1.2 from npm and with the current code of this repository (packed tarballs). One result differs:

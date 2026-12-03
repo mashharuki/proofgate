@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "patterns": [
+    {
+      "id": "RS-106",
+      "result": "PG-IAM-006",
+      "class": "correct detection",
+      "reasons": [],
+      "rules": ["PG-IAM-006"],
+      "locations": ["RealStack/Data/Policy/Resource"],
+      "milliseconds": 2356
+    },
+    {
+      "id": "RS-107",
+      "result": "PG-IAM-006",
+      "class": "correct detection",
+      "reasons": [],
+      "rules": ["PG-IAM-006"],
+      "locations": ["RealStack/Data/Policy/Resource"],
+      "milliseconds": 553
+    },
+    {
+      "id": "RS-108",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 495
+    },
+    {
+      "id": "RS-109",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 10
+    },
+    {
+      "id": "RS-110",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 11
+    },
+    {
+      "id": "RS-111",
+      "result": "PG-IAM-003",
+      "class": "rejected as unsupported",
+      "reasons": [
+        "DataPolicyB80589C3 is a bucket policy statement for everyone (or for a principal that cannot be read) with a Condition, and it reaches a protected bucket; ProofGate does not evaluate the condition"
+      ],
+      "rules": ["PG-IAM-003"],
+      "locations": ["RealStack/Data/Policy/Resource"],
+      "milliseconds": 509
+    },
+    {
+      "id": "RS-112",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 446
+    },
+    {
+      "id": "RS-113",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 429
+    }
+  ],
+  "description": "Observed results of the Patterns RS-106 to RS-113 after Step 4 of spec proofgate-coverage-expansion, run on 2026-12-03. All eight match predictedResultAfter of bucket-policy-probe-predictions.json. The first run after the extractor change gave accepted for RS-106, RS-107, and RS-111: the validator continued past every model without roles (the empty-model rule of spec proofgate-brushup, Requirement 3), so a public bucket policy in a stack with no IAM role was never evaluated. That was a gap of the implementation, not a wrong prediction; a model with a public exposure is now checked even without a role (tests/bucket-policy-plugin.test.ts)."
+}
