@@ -61,21 +61,35 @@ export interface ResourceModel {
   readonly sourcePath: string;
 }
 /**
- * 公開された主体がロールの資格情報を得られる設定です（spec proofgate-coverage-expansion, Step 3）。今は1種類で、CognitoのIDプールの
- * ゲスト（認証なし）ロールです。ゲストを許可しないプールは、モデルに入れません。
- * A setting through which a public principal gets the credentials of a role. One kind for now: the guest (unauthenticated) role of a
- * Cognito identity pool. A pool that does not allow guests is not put in the model.
+ * 公開された主体（インターネット上の誰でも）が保護バケットに届きうる設定です（spec proofgate-coverage-expansion, Step 3と4）。
+ * 2種類あります。`cognito-guest-role`は、CognitoのIDプールのゲスト（認証なし）ロールです（ゲストを許可しないプールは、モデルに
+ * 入れません）。`s3-bucket-policy`は、`Principal: *`のAllowを持つバケットポリシーのStatement 1つです。
+ * A setting through which a public principal (anyone on the internet) may reach a protected bucket. Two kinds:
+ * `cognito-guest-role` (the guest role of a Cognito identity pool; a pool that does not allow guests is not put in the model)
+ * and `s3-bucket-policy` (one `Allow` statement of a bucket policy with `Principal: *`).
  */
 export interface ExposureModel {
-  /** ロールを結び付けるリソース（`AWS::Cognito::IdentityPoolRoleAttachment`）のLogical IDです。 */
+  /** `cognito-guest-role`はロールを結び付けるリソース（`AWS::Cognito::IdentityPoolRoleAttachment`）、`s3-bucket-policy`はバケットポリシーのLogical IDです。 */
   readonly logicalId: string;
-  readonly kind: "cognito-guest-role";
-  /** IDプールのLogical IDです（テンプレート内のプールを指すとき）。 */
+  readonly kind: "cognito-guest-role" | "s3-bucket-policy";
+  /** IDプールのLogical IDです（テンプレート内のプールを指すとき）。`cognito-guest-role`だけです。 */
   readonly poolLogicalId?: string;
-  /** 公開されるロール（同じテンプレート内）のLogical IDです。 */
+  /** 公開されるロール（同じテンプレート内）のLogical IDです。`cognito-guest-role`だけです。 */
   readonly roleLogicalId?: string;
-  /** ロールを特定できないときtrueです。このとき`roleLogicalId`はありません。 */
+  /** ロールを特定できないときtrueです。このとき`roleLogicalId`はありません。`cognito-guest-role`だけです。 */
   readonly roleUnknown?: boolean;
+  /**
+   * `s3-bucket-policy`だけです。公開されたStatement（アクションと、バケットのResource）です。バケットポリシーのStatementは、
+   * `Principal`を持つため、ロールのStatementとは別に、ここに持ちます。
+   * Only for `s3-bucket-policy`: the public statement (actions and bucket Resources).
+   */
+  readonly statements?: readonly StatementModel[];
+  /**
+   * `s3-bucket-policy`だけです。Statementが`Condition`、`NotPrincipal`、読めない`Principal`を持つとき、trueです。ProofGateは
+   * その条件を評価しないため、保護バケットに届くなら`PG-IAM-003`で拒否します。
+   * Only for `s3-bucket-policy`: the statement has a `Condition`, a `NotPrincipal`, or a `Principal` that cannot be read.
+   */
+  readonly conditional?: boolean;
   readonly sourcePath: string;
 }
 /** TypeScriptとLeanの間で受け渡す、CDKに依存しないスタックモデルです。 */
