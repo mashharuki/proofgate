@@ -70,3 +70,20 @@ Read on 2026-12-03 with `web_fetch` (docs.aws.amazon.com). Content is paraphrase
 - Whether the role trust policy would let Cognito assume the role (the guide says the trust policy must name `cognito-identity.amazonaws.com` and be restricted to the pool). The trust policy is not read; the role is read as assumable by the pool (over-approximation).
 - Principal tags, session policies, and the pool's classic flow. Not modeled.
 - Guest access of the Cognito user pool (hosted UI) is not an identity-pool path and is not read.
+
+# Step 4: public bucket policy of a protected bucket (gap G-D3)
+
+Read on 2026-12-03 with `web_fetch` (docs.aws.amazon.com). Content is paraphrased.
+
+| Item | Pages | What they say | Decision |
+| --- | --- | --- | --- |
+| `Principal: "*"` | https://docs.aws.amazon.com/AmazonS3/latest/userguide/security_iam_service-with-iam.html, https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_elements_principal.html | Setting the wildcard as `Principal` grants access to everyone (anonymous access). "Principal: *" with Allow "allows anyone, even if they're not signed in to AWS". `{"AWS": "*"}` is equivalent for anonymous users and "behaves identically" in access control policies (it also covers any principal of the partition). A wildcard cannot match part of a principal name. | read both forms as public |
+| Allow with a Condition | the IAM page above | The IAM page says to restrict a wildcard principal "in the Condition element" and uses `aws:PrincipalArn` as an example. S3 examples use `aws:Referer` (CloudFormation `AWS::S3::BucketPolicy` page). | a conditional public statement that reaches a protected bucket is `PG-IAM-003` |
+| `Deny` with `Principal: "*"` | the S3 user guide | The documented use is to block access (for example the secure-transport Deny). | ignored (a Deny can only remove access, so ignoring it only adds findings) |
+| `AWS::S3::BucketPolicy` | https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-s3-bucketpolicy.html | Properties `Bucket` and `PolicyDocument`; the statement `Resource` is built with `Fn::Join` and `Ref` of the bucket (the example). | the statement `Resource` is read with the existing resolver |
+| other principals | the IAM page | An account (`arn:aws:iam::<id>:root` or the id), a role, a user, a service, a canonical user, or a federated principal is a named principal; it needs the matching permission on the other side for a cross-account caller. | not read in this step (ledger G-D3b) |
+
+## What the pages do not settle
+
+- Block Public Access settings of the bucket or the account. They can make a public statement ineffective; ProofGate does not read them (`AWS::S3::Bucket` `PublicAccessBlockConfiguration` is not read in this step), so a public statement is reported even if Block Public Access would stop it (over-approximation). Ledger G-D3c.
+- Access points, Object Lock, ACLs, and CloudFront in front of the bucket.
