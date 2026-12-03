@@ -467,7 +467,7 @@ function implicitCandidates(model: StackModel, config: ProofGateConfig): Implici
 /** ロールを特定できないリソースを、どの主体が変更できるかを調べ、PG-IAM-003の対象を返します（設計6）。 */
 export function unknownRoleFindings(
   model: StackModel,
-  _config: ProofGateConfig,
+  config: ProofGateConfig,
 ): UnsupportedFinding[] {
   const changeable = (model.resources ?? [])
     .filter(
@@ -487,7 +487,23 @@ export function unknownRoleFindings(
       sourcePath: exposure.sourcePath,
       reason: `${exposure.logicalId} gives guests of an identity pool the credentials of a role that ProofGate cannot identify`,
     }));
-  return [...changeable, ...exposed];
+  // 公開されたバケットポリシーのStatementが、`Condition`などを持ち、保護バケットに届くときも拒否します（条件を評価しないため）。
+  // A public bucket policy statement with a Condition (or a principal that cannot be read) that reaches a protected bucket is
+  // rejected too: ProofGate does not evaluate the condition.
+  const conditional = (model.exposures ?? [])
+    .filter(
+      (exposure) =>
+        exposure.kind === "s3-bucket-policy" &&
+        exposure.conditional === true &&
+        config.protectedBucketArns.some(
+          (bucketArn) => bucketAccessStatements(policyAsRole(exposure), bucketArn).length > 0,
+        ),
+    )
+    .map((exposure) => ({
+      sourcePath: exposure.sourcePath,
+      reason: `${exposure.logicalId} is a bucket policy statement for everyone (or for a principal that cannot be read) with a Condition, and it reaches a protected bucket; ProofGate does not evaluate the condition`,
+    }));
+  return [...changeable, ...exposed, ...conditional];
 }
 // ---------------------------------------------------------------------------------------------------------------
 // 公開された主体の経路（spec proofgate-coverage-expansion, Step 3）: PG-IAM-006。CognitoのIDプールのゲストロールを、
@@ -499,10 +515,39 @@ export function unknownRoleFindings(
 // reaches a protected bucket. The rows reuse `PolicyWritePath` (`canWrite` means "is public", `reachesAfterWrite` means "the
 // role reaches the bucket"); `shape` is a label that no theorem reads.
 // ---------------------------------------------------------------------------------------------------------------
+/** 公開されたバケットポリシーのStatementを、ロールのStatementと同じ判定にかけるための、仮のロールです。 */
+const policyAsRole = (exposure: ExposureModel): RoleModel => ({
+  logicalId: exposure.logicalId,
+  trustServices: [],
+  statements: exposure.statements ?? [],
+});
 function exposureCandidates(model: StackModel, config: ProofGateConfig): PolicyWriteCandidate[] {
   const candidates: PolicyWriteCandidate[] = [];
   const roles = new Map(model.roles.map((role) => [role.logicalId, role]));
   for (const exposure of model.exposures ?? []) {
+    // 公開されたバケットポリシーのStatement。免除はありません（保護バケットは、公開しないと決めたバケットです）。`Condition`などを持つ
+    // Statementは、経路ではなく拒否の対象です（`unknownRoleFindings`）。
+    // A public bucket policy statement. No exemption. A conditional statement is a rejection, not a path.
+    if (exposure.kind === "s3-bucket-policy") {
+      if (exposure.conditional === true) continue;
+      const policy = policyAsRole(exposure);
+      for (const bucketArn of config.protectedBucketArns) {
+        const bucketAccess = bucketAccessStatements(policy, bucketArn);
+        candidates.push({
+          kind: "public-policy",
+          principal: { logicalId: exposure.logicalId },
+          target: policy,
+          bucketArn,
+          write: [],
+          bucketAccess,
+          canWrite: true,
+          reachesAfterWrite: bucketAccess.length > 0,
+          notExempt: true,
+          exposure,
+        });
+      }
+      continue;
+    }
     const target =
       exposure.roleLogicalId === undefined ? undefined : roles.get(exposure.roleLogicalId);
     if (target === undefined) continue;
@@ -539,7 +584,10 @@ function exposureViolations(model: StackModel, config: ProofGateConfig): Violati
           ].filter((path) => path !== ""),
         ),
       ],
-      explanation: `${c.target.logicalId} is the guest role of identity pool ${c.exposure?.poolLogicalId ?? "(outside the template)"} (${c.principal.logicalId}), so anyone on the internet can get its credentials; ${c.target.logicalId} can access protected bucket ${c.bucketArn}.`,
+      explanation:
+        c.kind === "public-policy"
+          ? `${c.principal.logicalId} is a bucket policy statement that allows anyone (Principal "*") ${[...new Set(c.bucketAccess.flatMap((statement) => statement.actions))].join(", ")}, so anyone on the internet can reach protected bucket ${c.bucketArn}.`
+          : `${c.target.logicalId} is the guest role of identity pool ${c.exposure?.poolLogicalId ?? "(outside the template)"} (${c.principal.logicalId}), so anyone on the internet can get its credentials; ${c.target.logicalId} can access protected bucket ${c.bucketArn}.`,
     }));
 }
 // ---------------------------------------------------------------------------------------------------------------
@@ -556,7 +604,8 @@ type PolicyWriteKind =
   | "creation-grant"
   | "take-over"
   | "credential-grant"
-  | "public-role";
+  | "public-role"
+  | "public-policy";
 interface PolicyWriteCandidate {
   readonly kind: PolicyWriteKind;
   /** 公開された主体の経路では、主体はロールではなく、ロールを結び付けるリソースです（`logicalId`だけを使います）。 */

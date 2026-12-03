@@ -18,10 +18,11 @@ ProofGate is a formal-verification-based security tool for AWS CDK. It detects u
 
 ProofGate is a CDK validation plugin. It reads the CloudFormation that `cdk synth` produces, builds a small model of roles, policies, trust, and the protected buckets, and stops the synthesis when a principal can reach a protected bucket through another role. The message names the principal, the role, the service, and the bucket, with a suggested fix.
 
-Three findings:
+Four findings (`PG-IAM-006` and the wider `PG-IAM-004` and `PG-IAM-005` are in `main` after 1.3.2 and not yet on npm; see the [CHANGELOG](CHANGELOG.md)):
 
-- `PG-IAM-004`: a path to a protected bucket, through `iam:PassRole` and a launch action (879 actions from the AWS Service Reference), or through a change of an existing Lambda function, CodeBuild project, or state machine that already runs as such a role.
-- `PG-IAM-005`: a role that can change IAM itself.
+- `PG-IAM-004`: a path to a protected bucket, through `iam:PassRole` and a launch action (879 actions from the AWS Service Reference), or through a change of an existing resource that already runs as such a role (Lambda function, CodeBuild project, state machine, and in `main` also EC2 instance, launch template, ECS task definition, SageMaker notebook, App Runner service, Batch job definition, Bedrock AgentCore runtime and code interpreter).
+- `PG-IAM-005`: a role that can change IAM itself (and, in `main`, one that can create credentials for an IAM user).
+- `PG-IAM-006`: a protected bucket that anyone on the internet can reach: the guest role of a Cognito identity pool, or a bucket policy with `Principal: "*"` (only in `main`).
 - `PG-IAM-003`: anything ProofGate cannot read, or a disagreement between its two implementations. It is rejected, never assumed safe.
 
 The demo needs no AWS account: plain `cdk synth` exits 0; with ProofGate it exits 1 with `PG-IAM-004`; remove one statement; with ProofGate it exits 0. Every CI run shows the four steps.
@@ -30,11 +31,11 @@ How it was checked (details and limits in [docs/PROOFS.md](docs/PROOFS.md) and [
 
 - 58 decisions of the real IAM engine, compared with the rule.
 - 2,000 generated cases per run (an independent oracle, TypeScript, and Lean). They found 532 missed paths in an early version; both causes are fixed.
-- 84 realistic CDK stacks, with the expected result committed before each run.
-- 60 of the 91 paths of pathfinding.cloud, which reproduces the preconditions of each path, not working attacks.
+- 113 realistic CDK stacks (84 up to 1.3.2), with the expected result committed before each run.
+- 78 of the 91 paths of pathfinding.cloud (60 with 1.3.2), which reproduces the preconditions of each path, not working attacks.
 - Three bugs in our own releases (1.2.1, 1.3.1, 1.3.2), found by these checks and fixed.
 
-Not modeled: protected resources other than S3 buckets (the protected target is S3 only), SCPs, permissions boundaries, resource policies, explicit deny, conditions, role chains, IAM users and groups, and paths across stacks ([docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md)). Lean checks a model that TypeScript builds; it does not prove IAM or CloudFormation semantics.
+Not modeled: protected resources other than S3 buckets (the protected target is S3 only), SCPs, permissions boundaries, resource policies other than the public bucket policy above, explicit deny, conditions (a public bucket policy statement with a condition is rejected, not evaluated), role chains, IAM users and groups, and paths across stacks ([docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md)). The known gaps, one row each, are in [docs/COVERAGE.md](docs/COVERAGE.md). Lean checks a model that TypeScript builds; it does not prove IAM or CloudFormation semantics.
 
 Built with Kiro IDE (specs, steering, a hook, MCP): [docs/submission/kiro-usage.md](docs/submission/kiro-usage.md). ProofGate does not depend on Kiro at runtime.
 

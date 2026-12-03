@@ -292,6 +292,24 @@ npmから`@proofgate-cdk/cdk-plugin@1.1.1`を入れた、リポジトリの外�
 - ほかのPatternの組とtrial-appの結果は変わりませんでした。pathfinding.cloudの91経路は、公開された主体の経路を含まないため、78件のままです。
 - 正解は、ゲストのアイデンティティの認証情報を、誰でも得られることを前提にしています（プールの設定を変えない限り）。
 
+## 保護バケットのバケットポリシー（RS-106〜RS-113、spec proofgate-coverage-expansion、Step 4、2026-12-03）
+
+8つのPatternの予想をコミットしてから（`bucket-policy-probe-predictions.json`）、`pnpm real-stacks --bucket-policy`で試しました。このスタックにはIAMロールがありません。変更前のコードでは8件すべてが受理でした（`bucket-policy-probe-baseline.json`）。
+
+| ID     | 構成                                                                           | 正解   | 変更前   | 予想       | 結果       |
+| ------ | ------------------------------------------------------------------------------ | ------ | -------- | ---------- | ---------- |
+| RS-106 | 保護バケットのオブジェクトを`Principal: *`で読めるポリシー（ウェブサイト形式） | unsafe | accepted | PG-IAM-006 | PG-IAM-006 |
+| RS-107 | `PutObject`、`AnyPrincipal`（`{AWS: *}`）                                      | unsafe | accepted | PG-IAM-006 | PG-IAM-006 |
+| RS-108 | 保護対象でない別のバケットの公開ポリシー                                       | safe   | accepted | accepted   | accepted   |
+| RS-109 | CloudFrontのサービスプリンシパル、`Condition`あり                              | safe   | accepted | accepted   | accepted   |
+| RS-110 | CDKの`enforceSSL`が付ける、安全な転送を求めるDeny                              | safe   | accepted | accepted   | accepted   |
+| RS-111 | `Principal: *`のGetObjectに、`aws:Referer`の`Condition`                        | unsafe | accepted | PG-IAM-003 | PG-IAM-003 |
+| RS-112 | 別のバケットだけに届く、`Condition`付きの公開Statement                         | safe   | accepted | accepted   | accepted   |
+| RS-113 | 保護バケットへの公開の`s3:GetBucketLocation`（バケットのARNだけ）              | safe   | accepted | accepted   | accepted   |
+- 8件すべてが予想どおりですが、抽出器を直した後の最初の実行では、RS-106、RS-107、RS-111が受理でした。予想が間違っていたのではなく、実装の穴でした。プラグインが、ロールのないモデルをすべて評価せずに通していました（spec `proofgate-brushup`の要件3の、空のモデルの扱い）。公開された主体の設定があるモデルは、ロールがなくても評価するようにして、予想どおりになりました（`tests/bucket-policy-plugin.test.ts`）。予想のファイルは編集していません。Step 3のRS-104と同じ種類の穴で、今回はプラグインの分岐でした。
+- 既存のPatternの組とtrial-appの結果は変わりませんでした。pathfinding.cloudの91経路は、バケットポリシーの経路を含まないため、78件のままです。
+- RS-111の正解は、呼び出し側が`Referer`ヘッダーを自由に付けられることを前提にしています。
+
 ## 今のコードを使った試用（2026-11-22）
 
 1.1.1の試用と同じアプリ（18の変種）で、npmの1.1.2と、このリポジトリの今のコード（パッケージにしたtarball）を比べました。違いは1つだけです。

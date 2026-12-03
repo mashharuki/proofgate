@@ -43,7 +43,19 @@ Branch `coverage/step-3-public` from `main` at `06068e3`. The user asked on 2026
 - A behavior change that rejects more: a template without any IAM resource but with an identity pool that allows guests and a role attachment used to be accepted as an empty model and is now rejected (`No IAM roles were found`). It only adds a rejection.
 - [x] 20. **Checkpoint 3.** The user approved Step 3, the rule ID `PG-IAM-006`, and the merge on 2026-12-03 (the stricter assertion of `tests/plugin-metadata.test.ts` and the extended classifier too).
 
-## Candidates for Step 4 (from the ledger, not started)
+## Step 4: Public bucket policy of a protected bucket (G-D3a, `PG-IAM-006`)
+
+Branch `coverage/step-4-bucket-policy` from `main` at `cf2e054`. The user approved the proposal on 2026-12-03 (report an unconditional `Principal: *` Allow; reject a conditional one that reaches a protected bucket) and asked for the CHANGELOG and README to be updated, without publishing to npm.
+
+- [x] 21. Requirement 5, evidence (S3 and IAM user guides, the CloudFormation page), and predictions (`bucket-policy-probe-predictions.json`: RS-106 to RS-113) committed before the rule code. Types (`ExposureModel` kind `s3-bucket-policy`, `conditional`) and the oracle committed separately; tests first (26 red).
+- [x] 22. Extractor (`bucket-policies.ts`; no role is needed), core (`policyAsRole`, `exposureCandidates`, conditional statements in `unknownRoleFindings`), plugin. A generated stream with bucket policy statements (`STREAM_POLICY`); a temporary mutation (do not reject a conditional statement) made it fail.
+- [x] 23. **A gap of my implementation, found by the Patterns**: after the extractor change RS-106, RS-107, and RS-111 were still accepted, because the plugin continued past every model without roles (the empty-model rule of the brushup spec). Tests first (`tests/bucket-policy-plugin.test.ts`, three red), then the fix. The predictions were right. It is the same kind of gap as RS-104 of Step 3.
+- [x] 24. Results: RS-106 to RS-113 as predicted; every other Pattern set and the trial app unchanged (RS-15 as before); the benchmark unchanged at 78.
+- [x] 25. Docs: `SUPPORTED_IAM.md`, `ASSUMPTIONS.md`, `REAL_STACKS.md` and the English file, `COVERAGE.md` (G-D3 split into G-D3a, done, G-D3b, and G-D3c, which accepts more and needs approval), `PROOFS.md`. `CHANGELOG.md` has an `Unreleased` section and `README.md` and `README.ja.md` state what is in `main` and not on npm; the versions are not changed and nothing is published. `packages/cdk-plugin/README.md` is the npm page of 1.3.2 and is not changed.
+- A behavior change that rejects more or evaluates more: a model without roles but with a public exposure is now checked; a stack with a public bucket policy statement is no longer accepted as an empty model or refused for having no role. No change accepts more.
+- [ ] 26. **Checkpoint 4.** The user reviews Step 4.
+
+## Candidates for Step 5 (from the ledger, not started)
 
 - G-D1: a public function URL (`AuthType: NONE`) on a function whose role reaches the bucket. **Out of scope for now** (the user, 2026-12-01: it may be needed depending on requirements).
 - G-A2: launch-template versions as a hidden `iam:PassRole`. **Out of scope for now** (the user, 2026-12-01).

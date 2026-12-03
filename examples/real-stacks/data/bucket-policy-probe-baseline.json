@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "patterns": [
+    {
+      "id": "RS-106",
+      "result": "accepted",
+      "class": "false negative",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 370
+    },
+    {
+      "id": "RS-107",
+      "result": "accepted",
+      "class": "false negative",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 8
+    },
+    {
+      "id": "RS-108",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 10
+    },
+    {
+      "id": "RS-109",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 9
+    },
+    {
+      "id": "RS-110",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 11
+    },
+    {
+      "id": "RS-111",
+      "result": "accepted",
+      "class": "false negative",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 9
+    },
+    {
+      "id": "RS-112",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 13
+    },
+    {
+      "id": "RS-113",
+      "result": "accepted",
+      "class": "correct acceptance",
+      "reasons": [],
+      "rules": [],
+      "locations": [],
+      "milliseconds": 7
+    }
+  ],
+  "description": "Observed results of the Patterns RS-106 to RS-113 on the extractor of main (cf2e054, without the reading of bucket policies), run on 2026-12-03 after bucket-policy-probe-predictions.json was committed. All eight match predictedResultMain."
+}

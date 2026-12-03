@@ -18,10 +18,11 @@ ProofGateは、AWS CDK向けの形式検証ベースのセキュリティツー�
 
 ProofGateは、CDKのValidation Pluginです。`cdk synth`が生成したCloudFormationを読み、ロール、ポリシー、信頼関係、保護対象バケットの小さなモデルを作り、あるプリンシパルが別のロールを経由して保護対象バケットへ届くときに、合成を止めます。メッセージには、プリンシパル、ロール、サービス、バケット、修正の案が出ます。
 
-指摘は3種類です。
+指摘は4種類です（`PG-IAM-006`と、広がった`PG-IAM-004`、`PG-IAM-005`は、1.3.2より後の`main`にあり、まだnpmにはありません。[CHANGELOG](CHANGELOG.md)を参照）。
 
-- `PG-IAM-004`: 保護対象バケットへ届く経路。`iam:PassRole`と起動アクション（AWS Service Referenceから生成した879件）の組み合わせか、すでにそのロールで動いているLambda関数、CodeBuildプロジェクト、ステートマシンの変更です。
-- `PG-IAM-005`: ロールが自分でIAMを書き換えられる構成。
+- `PG-IAM-004`: 保護対象バケットへ届く経路。`iam:PassRole`と起動アクション（AWS Service Referenceから生成した879件）の組み合わせか、すでにそのロールで動いているリソース（Lambda関数、CodeBuildプロジェクト、ステートマシン。`main`ではEC2インスタンス、起動テンプレート、ECSのタスク定義、SageMakerのノートブック、App Runner、Batchのジョブ定義、Bedrock AgentCoreのランタイムとコードインタープリターも）の変更です。
+- `PG-IAM-005`: ロールが自分でIAMを書き換えられる構成（`main`では、IAMユーザーの資格情報を作れる構成も）。
+- `PG-IAM-006`: インターネット上の誰でも保護対象バケットへ届く構成。CognitoのIDプールのゲストロール、または`Principal: "*"`のバケットポリシーです（`main`のみ）。
 - `PG-IAM-003`: 読めないもの、または2つの実装の判定の食い違い。拒否し、安全とは見なしません。
 
 デモにAWSアカウントは要りません。通常の`cdk synth`は終了コード0、ProofGate付きは`PG-IAM-004`で終了コード1、1つの文を削除すると、ProofGate付きで終了コード0です。CIは毎回、この4手順を実行します。
@@ -30,11 +31,11 @@ ProofGateは、CDKのValidation Pluginです。`cdk synth`が生成したCloudFo
 
 - 本物のIAMエンジンの判定58件を、規則と比べた。
 - 生成テスト: 1回の実行で2,000件（独立したオラクル、TypeScript、Lean）。初期版で532件の見逃しを見つけ、2つの原因を直した。
-- 実際のCDKコードに近い84構成。期待する結果は、実行の前にコミットした。
-- pathfinding.cloudの91経路中60件。各経路の前提を再現したもので、実際の攻撃が成立するかは見ていない。
+- 実際のCDKコードに近い113構成（1.3.2までは84構成）。期待する結果は、実行の前にコミットした。
+- pathfinding.cloudの91経路中78件（1.3.2では60件）。各経路の前提を再現したもので、実際の攻撃が成立するかは見ていない。
 - 自分たちの公開版の不具合3件（1.2.1、1.3.1、1.3.2）を、これらの検証で見つけて直した。
 
-モデルの外にあるもの: S3バケット以外の保護対象（保護できる対象はS3だけです）、SCP、Permissions Boundary、リソースポリシー、Explicit Deny、条件、ロールの連鎖、IAMユーザーとグループ、スタックをまたぐ経路（[docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md)）。Leanが検査するのは、TypeScriptが作ったモデルです。IAMやCloudFormationの意味論を証明するものではありません。
+モデルの外にあるもの: S3バケット以外の保護対象（保護できる対象はS3だけです）、SCP、Permissions Boundary、上記の公開バケットポリシー以外のリソースポリシー、Explicit Deny、条件（条件のある公開バケットポリシーのStatementは、評価せず拒否します）、ロールの連鎖、IAMユーザーとグループ、スタックをまたぐ経路（[docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md)）。既知の穴は、1行ずつ[docs/COVERAGE.md](docs/COVERAGE.md)にあります。Leanが検査するのは、TypeScriptが作ったモデルです。IAMやCloudFormationの意味論を証明するものではありません。
 
 Kiro IDEで開発しました（spec、steering、フック、MCP）: [docs/submission/kiro-usage.md](docs/submission/kiro-usage.md)。ProofGate自体は、実行時にKiroに依存しません。
 

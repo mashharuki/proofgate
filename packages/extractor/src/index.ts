@@ -4,6 +4,7 @@ import type {
   StatementModel,
   UnsupportedFinding,
 } from "@proofgate-cdk/model";
+import { parseBucketPolicies } from "./bucket-policies.js";
 import { parseExposures } from "./exposures.js";
 import { parseManagedPolicies } from "./managed-policies.js";
 import { type ResolveContext, resolveResources, resolveValue } from "./resolve.js";
@@ -411,31 +412,39 @@ export function extractStack(template: unknown): ExtractionResult {
   // ただし、公開された主体がロールの資格情報を得る設定（Cognitoのゲストロール）があるテンプレートは、空のモデルで受理しません。
   // ロールを特定できない設定は、検査できないものとして拒否します（spec proofgate-coverage-expansion, Step 3）。
   // A template with a public exposure (a Cognito guest role) is not accepted as an empty model: the role it names cannot be checked.
+  // バケットポリシーの公開されたStatement（spec proofgate-coverage-expansion, Step 4）。読めないバケットポリシーは未対応に積みます。
+  // Public statements of bucket policies. A bucket policy that cannot be read is added to `unsupported`.
+  const publicPolicies = parseBucketPolicies(template.Resources, context, unsupported);
   if (
     unsupported.length === 0 &&
     roles.size === 0 &&
     hasNoIamResources(template) &&
+    publicPolicies.length === 0 &&
     parseExposures(template.Resources, roles, context).length === 0
   ) {
     return { model: { version: "1", roles: [] }, unsupported };
   }
-  // 検査対象が空のときに定理が自明に成立する「空虚な証明」を防ぎます。
-  if (roles.size === 0)
-    unsupported.push({
-      sourcePath: "Resources",
-      reason: "No IAM roles were found; refusing a vacuous proof",
-    });
-  if ([...roles.values()].every((role) => role.statements.length === 0)) {
-    unsupported.push({
-      sourcePath: "Resources",
-      reason: "No supported IAM policy statements were found; refusing a vacuous proof",
-    });
+  // 検査対象が空のときに定理が自明に成立する「空虚な証明」を防ぎます。ただし、公開されたバケットポリシーは、ロールがなくても
+  // それだけで検査の対象です（バケットを公開する唯一の原因になりうるため）。
+  // The vacuous-proof refusals do not apply when a public bucket policy statement exists: it alone is something to check.
+  if (publicPolicies.length === 0) {
+    if (roles.size === 0)
+      unsupported.push({
+        sourcePath: "Resources",
+        reason: "No IAM roles were found; refusing a vacuous proof",
+      });
+    if ([...roles.values()].every((role) => role.statements.length === 0)) {
+      unsupported.push({
+        sourcePath: "Resources",
+        reason: "No supported IAM policy statements were found; refusing a vacuous proof",
+      });
+    }
   }
   if (unsupported.length > 0) return { unsupported };
   // ロールで動くリソース（spec proofgate-implicit-role-paths）。ないときは`resources`を付けません（既存のモデルを変えないためです）。
   const resources = parseRoleBearingResources(template.Resources, roles, context);
   // 公開された主体が資格情報を得られる設定（spec proofgate-coverage-expansion, Step 3）。ないときは`exposures`を付けません。
-  const exposures = parseExposures(template.Resources, roles, context);
+  const exposures = [...parseExposures(template.Resources, roles, context), ...publicPolicies];
   return {
     model: {
       version: "1",
