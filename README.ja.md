@@ -12,7 +12,11 @@
 
 ## ショートディスクリプション
 
-ProofGateは、AWS CDK向けの形式検証ベースのセキュリティツールです。保護対象のS3バケットへの意図しないIAMアクセス経路を検出し、デプロイを未然に阻止します。検証結果の正しさはLean 4によって機械的に検証されます。
+ProofGateは、AWS CDK向けの形式検証ベースのセキュリティツールです。保護対象のS3バケットへの意図しないIAMアクセス経路を検出し、デプロイを未然に阻止します。`iam:PassRole`の経路では、Lean 4が指摘を計算し、その計算が規則と等しいことを定理で示しています。ほかの経路では、TypeScriptが計算した結果をLean 4が検査します。
+
+![ProofGateの全体像: CDKアプリからCloudFormationテンプレートを作り、IAM情報の抽出結果をTypeScriptの判定とLean 4の検査へ渡し、2つの判定の一致を確かめて、デプロイするかブロックするかを決めます。下段の経路は、iam:PassRole、Lambdaの権限、保護対象のS3バケットです。](docs/images/proofgate-architecture-ja.png)
+
+_`iam:PassRole`の経路という1つの形を描いた図です。2つの実装の判定が一致しなければ、スタックはブロックされます。ほかの形と、それぞれでLean 4が示すことと示さないことは、[docs/PROOFS.md](docs/PROOFS.md)にあります。_
 
 ## ディスクリプション
 
