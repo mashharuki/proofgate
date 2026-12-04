@@ -12,7 +12,11 @@ English | [日本語](README.ja.md)
 
 ## Short description
 
-ProofGate is a formal-verification-based security tool for AWS CDK. It detects unintended IAM access paths to protected S3 buckets and stops the deployment before it happens. The correctness of its results is machine-checked by Lean 4.
+ProofGate is a formal-verification-based security tool for AWS CDK. It detects unintended IAM access paths to protected S3 buckets and stops the deployment before it happens. For the `iam:PassRole` path, Lean 4 computes the findings and a theorem ties the computation to the rule; for the other paths, Lean 4 checks results that TypeScript computes.
+
+![ProofGate in one picture: the CDK app is synthesized to a CloudFormation template, the IAM extractor feeds a TypeScript evaluator and a Lean 4 check, an agreement gate compares the two, and the stack is deployed or blocked. The path shown at the bottom is iam:PassRole, a Lambda permission, and a protected S3 bucket.](docs/images/proofgate-architecture-en.png)
+
+_An illustration of one shape, the `iam:PassRole` path. The two implementations must agree, or the stack is blocked. The other shapes, and what Lean 4 does and does not prove for each, are in [docs/PROOFS.md](docs/PROOFS.md)._
 
 ## Description
 
