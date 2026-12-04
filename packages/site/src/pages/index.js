@@ -7,6 +7,7 @@ const REPO = "https://github.com/mashharuki/proofgate";
 const findings = [
   ["PG-IAM-004", "A principal can reach a protected S3 bucket through another role", "Pass a role to a service, or change a function that already runs as that role"],
   ["PG-IAM-005", "A role can change IAM itself", "Attach a policy to its own role, rewrite a trust policy, create a role"],
+  ["PG-IAM-006", "Anyone on the internet can reach a protected bucket (on main, after 1.3.2)", "The guest role of a Cognito identity pool, or a bucket policy with Principal \"*\""],
   ["PG-IAM-003", "ProofGate cannot read the input, or its two implementations disagree", "Rejected, never assumed safe"],
 ];
 
@@ -19,8 +20,8 @@ const steps = [
 const checks = [
   ["58", "decisions of the real IAM engine compared with the rule"],
   ["2,000", "generated cases per run: independent oracle, TypeScript, and Lean"],
-  ["84", "realistic CDK stacks, with the expected result committed before each run"],
-  ["60 of 91", "pathfinding.cloud escalation paths reported (preconditions, not working attacks)"],
+  ["113", "realistic CDK stacks on main (84 up to 1.3.2), with the expected result committed before each run"],
+  ["78 of 91", "pathfinding.cloud escalation paths reported on main (60 by 1.3.2); preconditions, not working attacks"],
   ["14 of 15", "dangerous variants of a 27-variant shop application found, with no false alarm"],
 ];
 
@@ -38,7 +39,7 @@ export default function Home() {
             <Link className={styles.secondary} href={REPO}>GitHub</Link>
           </div>
           <pre className={styles.install}><code>npm install @proofgate-cdk/cdk-plugin</code></pre>
-          <p className={styles.note}>Version 1.3.2. Needs Node.js 26 or later and Lean 4 (elan). No AWS account is used.</p>
+          <p className={styles.note}>Published version 1.3.2. Needs Node.js 26 or later and Lean 4 (elan). No AWS account is used. The repository's <code>main</code> is ahead of the published version; see the <Link href={`${REPO}/blob/main/CHANGELOG.md`}>CHANGELOG</Link>.</p>
         </div>
       </header>
 
@@ -114,7 +115,7 @@ exit 0`}</code></pre>
               ))}
             </div>
             <p>
-              Checks like these found three bugs in our own releases. They are fixed in 1.2.1, 1.3.1, and 1.3.2.
+              Checks like these found three bugs in our own releases (fixed in 1.2.1, 1.3.1, and 1.3.2). After that, predictions committed before each new rule found four gaps of our own implementation, which were fixed before they reached <code>main</code>.
             </p>
           </div>
         </section>
@@ -123,9 +124,9 @@ exit 0`}</code></pre>
           <div className={styles.inner}>
             <h2>Limits</h2>
             <p>
-              Not modeled: service control policies, permissions boundaries, resource policies, explicit deny, conditions, role chains, IAM users and groups, and paths across stacks. Lean checks a model that TypeScript builds from the template; it does not prove CloudFormation or IAM semantics.
+              Not modeled: service control policies, permissions boundaries, resource policies other than a public bucket policy, explicit deny, conditions (a public bucket policy with a condition is rejected, not evaluated), role chains, IAM users and groups, and paths across stacks. Lean checks a model that TypeScript builds from the template; it does not prove CloudFormation or IAM semantics.
             </p>
-            <p><Link to="/docs/limits">All limits</Link></p>
+            <p><Link to="/docs/limits">All limits</Link>, and the <Link href={`${REPO}/blob/main/docs/COVERAGE.md`}>list of known gaps</Link></p>
           </div>
         </section>
       </main>

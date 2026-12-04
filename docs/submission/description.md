@@ -1,5 +1,7 @@
 # ProofGate: a pre-deployment gate for AWS CDK, checked with Lean 4
 
+This description is of the published version 1.3.2 (2026-11-29). What `main` adds after it is in `CHANGELOG.md` ("Unreleased"), in `devpost-entry.md` ("After the submission"), and in `docs/COVERAGE.md`.
+
 ## The problem
 
 A CDK change can pass synthesis and still let someone read your customer data. Two IAM statements that each look reasonable, one role that may pass a role to Lambda and another that can read a bucket, together let the first role run code with the second role's access. Linters check statements one at a time, so they do not say "this principal can now reach this bucket through that role".

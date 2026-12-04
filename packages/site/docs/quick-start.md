@@ -95,7 +95,7 @@ CDK lets an author acknowledge a finding with `Validations.of(app).acknowledge(.
 
 ## Next
 
-- [Findings](findings.md): `PG-IAM-003`, `PG-IAM-004`, and `PG-IAM-005`, and how to answer each.
+- [Findings](findings.md): `PG-IAM-003`, `PG-IAM-004`, `PG-IAM-005`, and (on `main`) `PG-IAM-006`, and how to answer each.
 - [How it works](how-it-works.md): what is checked, and what Lean does and does not prove.
 - [Limits](limits.md): what is not modeled.
 - The full [guide](https://github.com/mashharuki/proofgate/blob/main/docs/GETTING_STARTED.en.md) in the repository, including a stack you write yourself.

@@ -19,7 +19,7 @@ Lean runs under a time limit (60 seconds for the kernel check, 300 seconds for t
 
 The function that computes the findings is proved equal, for every model, to a rule written over AWS request strings ("a role ARN exists such that `iam:PassRole` is allowed on it, ..."). That is a property of the model that ProofGate gives to Lean. For a stack whose action patterns have a wildcard in the service part (such as `lambda*:create*`), or with many roles that can pass each other, the check uses `native_decide`, which also trusts the Lean compiler; the terminal says which method was used.
 
-Two smaller shapes (a change of an existing function, and a role that changes IAM itself) still use Booleans that TypeScript computes, and Lean checks only their conjunction.
+The other shapes (a change of an existing resource, a role that changes IAM itself, and on `main` the public principals of `PG-IAM-006`) use Booleans that TypeScript computes, and Lean checks only their conjunction.
 
 ## What is trusted
 
@@ -37,13 +37,13 @@ Lean does not prove anything about CloudFormation or IAM themselves. These are t
 | Decisions of the real IAM engine, written into the Lean project | 58 |
 | Generated cases that compare an independent oracle, the TypeScript evaluator, and Lean (per run) | 2,000 |
 | Missed paths found by the generated cases in an early version | 532, from two bugs; 0 after the fixes |
-| Realistic CDK stacks with the expected result committed before each run | 84 |
-| Paths of pathfinding.cloud (91) that ProofGate reports | 60, including 46 of 47 that pass a role |
+| Realistic CDK stacks with the expected result committed before each run | 113 on `main` (84 up to 1.3.2) |
+| Paths of pathfinding.cloud (91) that ProofGate reports | 78 on `main`; 60 up to 1.3.2, including 46 of 47 that pass a role |
 | A fictional shop application, 27 variants: dangerous variants found after 1.3.2 | 14 of 15, with no false alarm |
 
-The 60 of 91 reproduce the preconditions of each path in a two-role model. They do not show working attacks.
+The reported paths reproduce the preconditions of each path in a two-role model. They do not show working attacks.
 
-Three bugs were found in our own releases and fixed: a missed `iam:PassRole` Resource without `:role/` (1.2.1), a `cdk synth` that could wait for ever with many roles (1.3.1), and a whole stack rejected because of a Step Functions `EcsRunTask` (1.3.2).
+Predictions are committed before each run, and where one was wrong the record was corrected and the prediction left alone (RS-70 and RS-98: a `*` in an ARN pattern may stand for a colon). After 1.3.2, the predictions also exposed four gaps of our own implementation before they were merged. Three bugs were found in our own releases and fixed: a missed `iam:PassRole` Resource without `:role/` (1.2.1), a `cdk synth` that could wait for ever with many roles (1.3.1), and a whole stack rejected because of a Step Functions `EcsRunTask` (1.3.2).
 
 ## Time
 

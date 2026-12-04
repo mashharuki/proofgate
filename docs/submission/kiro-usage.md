@@ -80,6 +80,7 @@ The rule in steering is that a failing gate means the task is not done. During t
 ## Sub-agents, custom agents, powers
 
 - Three research sub-agents ran in parallel once (incidents, privilege-escalation catalogues, maturity model). They led to the two new path classes and the pathfinding.cloud benchmark (log row of 2026-11-22, "Research and verification").
+- On 2026-11-30, two read-only sub-agents read AWS documentation pages in parallel (EC2 and ECS; SageMaker, Glue, App Runner, Batch, and Bedrock AgentCore) for the new action tables of the spec `proofgate-coverage-expansion`. Kiro checked their answers before using them, and kept out the two actions whose pages do not say which role the code uses (`glue:UpdateDevEndpoint` and the AgentCore browser actions).
 - No custom agent was created, and no Kiro power was used.
 
 ## Trust boundary (what Lean does and does not prove)
@@ -98,3 +99,23 @@ Before 1.3.0, Lean only took the conjunction of four Booleans that TypeScript ha
 ## Two more bugs found in our own releases
 
 After 1.2.1, two more defects of published versions were found by measuring, not by reading the code. A scale measurement showed that 1.3.0 could keep `cdk synth` waiting for ever with about 50 roles that can pass each other; 1.3.1 added time limits that end in a rejection and a faster method above 24 passable pairs. A fictional shop application written the ordinary way showed that 1.3.1 rejected every stack with a Step Functions `EcsRunTask`, because CDK writes its Resource with `Fn::Select`; 1.3.2 reads it, and the fix can add findings but removes none. The evaluation was set up with the predictions committed first, and the results, including the first result (all 27 variants rejected as written), are in `examples/scale-stacks/REPORT.md`.
+
+## After the submission: the spec `proofgate-coverage-expansion` (2026-11-30 to 2026-12-03)
+
+The work after the first submission follows the same loop, and is on `main` but not in the published 1.3.2 (`CHANGELOG.md`, "Unreleased"). Each step is one branch and one pull request (#87 to #90), with the predictions committed before the rule code.
+
+| Step | What                                                         | Rule         | Prediction record |
+| ---- | ------------------------------------------------------------ | ------------ | ----------------- |
+| 1    | Eight more resource types that run as a role, twelve actions | `PG-IAM-004` | RS-85 to RS-95    |
+| 2    | Credentials of IAM users                                     | `PG-IAM-005` | RS-96 to RS-99    |
+| 3    | The guest role of a Cognito identity pool                    | `PG-IAM-006` | RS-100 to RS-105  |
+| 4    | A public bucket policy of a protected bucket                 | `PG-IAM-006` | RS-106 to RS-113  |
+
+What the loop found, with the failures included (the details are in the log rows of 2026-11-30 to 2026-12-03):
+
+- **A wrong prediction of ours (RS-98).** `iam:CreateAccessKey` on a role ARN pattern with account `*` was predicted safe. A `*` of a pattern may stand for a colon and a user `Path` may hold one, so the ARN of a user matches it. The same reason as RS-70. The ground truth was corrected and the predictions file was left alone.
+- **Gaps of our own implementation, exposed by the predictions (RS-104, RS-106, RS-107, RS-111).** A template with no IAM resource was accepted as an empty model before the guest role was read, and the plugin skipped every model that had no role. Tests were written first, seen red, and the branch was fixed. The predictions were right.
+- **Mutation checks.** For each new rule, a temporary change of the evaluator made the new generated stream fail, and was then restored.
+- **Scripts of ours that failed before writing anything wrong:** a character encoding error, and a table row that the formatter had re-padded.
+
+A list of the known gaps, one row per gap with its source and effort, is [`docs/COVERAGE.md`](../COVERAGE.md). Two of its rows were set aside by the user on 2026-12-01 (public function URLs and launch-template versions as a hidden `iam:PassRole`).
