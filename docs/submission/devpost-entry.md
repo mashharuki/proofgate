@@ -1,13 +1,22 @@
 # Devpost entry: text for each field
 
-Paste each block into the field of the same name. Version: 1.3.2. Every number comes from a document or a measurement in this repository (see `description.md` and `kiro-usage.md`).
+Paste each block into the field of the same name. Submitted version: 1.3.2 on npm. Revised on 2026-12-04 (policy B-1 of `brushup-plan.md`): the main text stays true for what a judge can install from npm; what `main` adds after 1.3.2 is in one marked block, "After submission", in the field "What it does". Every number comes from a document or a measurement in this repository (see `description.md`, `kiro-usage.md`, and `brushup-plan.md`).
 
+## Short description (the one line under the title; the user's text of 2026-11-30 is replaced on 2026-12-04)
+
+Today: "ProofGate is a formally verified security tool for AWS CDK. It detects unintended IAM access paths to protected S3 buckets and blocks unsafe deployments. Its findings are verified using Lean 4."
+Proposed (170 characters, counted with `wc -m`; Devpost cuts at 200). It keeps the claim to what Lean proves, which a careful judge can check:
+
+```text
+A CDK plugin that stops IAM paths to the S3 buckets you protect, in cdk synth. For the iam:PassRole path Lean 4 computes the findings and a theorem ties them to the rule.
+```
 ## Elevator pitch (200 characters at most; this one has 197)
+
+Same as the short description if the field is the same one on the form; otherwise keep:
 
 ```text
 A CDK plugin: you declare which S3 buckets must stay out of reach, and it stops any IAM path to them (Lambda, ECS, EC2, CodeBuild and more) in cdk synth. Lean 4 computes and checks the findings.
 ```
-
 ## About the project (Markdown)
 
 ```markdown
@@ -21,11 +30,15 @@ It reports three findings: `PG-IAM-004` (a path through `iam:PassRole` and one o
 
 The demo needs no AWS account. On one stack: plain `cdk synth` exits 0; with ProofGate it exits 1 with `PG-IAM-004`; remove one `iam:PassRole` statement (8 lines); with ProofGate it exits 0. Every CI run of the repository shows the four steps.
 
+**After the submission (on `main`, not in the published 1.3.2).** The repository has moved on since the video was recorded. Eight more resource types that run as a role are checked (EC2 instances, launch templates, ECS task definitions, SageMaker notebooks, App Runner, Batch, Bedrock AgentCore), a role that can create credentials for an IAM user is reported, and a new rule `PG-IAM-006` reports a protected bucket that anyone on the internet can reach: the guest role of a Cognito identity pool, or a bucket policy with `Principal: "*"`. Of the 91 pathfinding.cloud paths 78 are reported on `main` (60 by 1.3.2). Every change only adds findings or rejections. The package on npm is still 1.3.2; the changes are listed under "Unreleased" in `CHANGELOG.md`, and what is still missed is listed in `docs/COVERAGE.md`.
+
 ## How we built it
 
-We built it in Kiro IDE with eight specs (requirements, design, tasks, with checkpoints where Kiro stops), steering files that state the invariants as rules Kiro must not break (Fail Closed; TypeScript and Lean must agree; never describe Lean as proving IAM itself; a correction may only add findings), a quality-gate hook, and the AWS Documentation and AWS MCP servers.
+We built it in Kiro IDE with nine specs (requirements, design, tasks, with checkpoints where Kiro stops), steering files that state the invariants as rules Kiro must not break (Fail Closed; TypeScript and Lean must agree; never describe Lean as proving IAM itself; a correction may only add findings), a quality-gate hook, and the AWS Documentation and AWS MCP servers.
 
 The pipeline has four parts. An extractor reads the CloudFormation and builds a typed model; anything it does not support is rejected with its JSON path. A generator writes the model as a Lean 4 module. For the `iam:PassRole` path, Lean computes the findings itself, and the computation is proved equal to a rule written over AWS request strings. Lean's kernel checks that its list equals the TypeScript list for each stack. If they differ, or Lean cannot run, the stack is rejected.
+
+A concrete case of the spec loop, from after the submission: for the rule on public bucket policies we wrote the requirement and the predicted result of eight stacks first, then 26 failing tests, then the code. Three of the eight stacks were still accepted after the extractor change. The predictions were right, and our plugin skipped every model that had no IAM role. We wrote the tests for that gap first, saw them fail, and fixed it. The log of each session, with the failures, is in `.kiro/steering/kiroween.md`.
 
 We stitched together parts that are not usually combined: the CDK validation plugin API, the Lean 4 theorem prover, tables generated from the AWS Service Reference (879 launch actions), the 91 escalation paths of Datadog's pathfinding.cloud as a benchmark, and an independent test oracle checked against 58 decisions of the real IAM engine.
 
@@ -39,9 +52,9 @@ We stitched together parts that are not usually combined: the CDK validation plu
 ## Accomplishments that we're proud of
 
 - Three bugs in our own published releases (1.2.1, 1.3.1, 1.3.2), found by our own checks, fixed and released.
-- Predictions written and committed before each run: 84 realistic CDK stacks, the 91 pathfinding.cloud paths, and a 27-variant application. One prediction was wrong (RS-70) and we corrected the record instead of hiding it.
+- Predictions written and committed before each run: 84 realistic CDK stacks up to 1.3.2 (113 on `main`), the 91 pathfinding.cloud paths, and a 27-variant application. Two predictions were wrong (RS-70 and, on `main`, RS-98: a `*` in an ARN pattern may stand for a colon) and we corrected the record instead of hiding it. On `main`, the predictions also exposed four gaps of our own implementation before they were merged.
 - Generated tests found 532 missed paths in an early version. Two bugs caused them, and both are fixed.
-- 60 of the 91 pathfinding.cloud paths are reported (46 of 47 that pass a role). This reproduces the preconditions of each path in a two-role model; it does not show working attacks. On the 27-variant application, 14 of 15 dangerous variants are found and no safe variant is rejected.
+- 60 of the 91 pathfinding.cloud paths are reported by the published 1.3.2 (46 of 47 that pass a role), and 78 on `main`. This reproduces the preconditions of each path in a two-role model; it does not show working attacks. On the 27-variant application, 14 of 15 dangerous variants are found and no safe variant is rejected.
 
 ## What we learned
 
@@ -53,10 +66,10 @@ We stitched together parts that are not usually combined: the CDK validation plu
 ## What's next for ProofGate
 
 - Trials with CDK users who were not involved in building it (the protocol is in the repository; no results yet).
+- Protected resources other than S3, and the conditions of resource policies (today a public bucket policy statement with a condition is rejected, not evaluated).
 - Paths across stacks, role chains, and data perimeters, which are not modeled today.
-- A faster way to compute the findings in Lean, which needs the equality proof to be redone.
+- A release of what `main` adds (the next minor version) and a faster way to compute the findings in Lean, which needs the equality proof to be redone.
 ```
-
 ## "Try it out" links
 
 - https://github.com/mashharuki/proofgate
@@ -129,7 +142,7 @@ Node.js 26 or later and Lean 4 (elan) are required for a local run.
 ```text
 ProofGate was developed in Kiro IDE from 2026-11-18. Kiro CLI, Web, and Crew were not used. The usage log, with one row per session and with failures included, is .kiro/steering/kiroween.md; the write-up is docs/submission/kiro-usage.md.
 
-- Specs: eight specs under .kiro/specs/ (requirements.md, design.md, tasks.md), each with checkpoints where Kiro stops and the user approves. They produced the independent oracle and generated tests, the realistic-stack runner, the Lean evaluator and its proofs, the new rules (PG-IAM-004 beyond Lambda, PG-IAM-005), and the submission itself.
+- Specs: nine specs with requirements, design, and tasks under .kiro/specs/ (requirements.md, design.md, tasks.md), each with checkpoints where Kiro stops and the user approves. They produced the independent oracle and generated tests, the realistic-stack runner, the Lean evaluator and its proofs, the new rules (PG-IAM-004 beyond Lambda, PG-IAM-005), and the submission itself.
 - Steering: seven files under .kiro/steering/. The most useful rules: Fail Closed; TypeScript and Lean must agree; never describe Lean as proving IAM; a correction may only add findings. security.md lists every decided matching rule with its date and evidence.
 - Hooks: .kiro/hooks/proofgate-quality-gate.json (trigger PostTaskExec) runs lint, knip, typecheck, tests, and the package check after a spec task. Kiro also ran the same script directly after tasks and it caught real failures; the log does not show whether the hook fired on its own, so we do not claim it.
 - MCP: the AWS Documentation MCP server and the AWS MCP Server (IAM, S3, CloudFormation and Lambda documentation; SimulateCustomPolicy for the 58 real IAM decisions; the AWS Service Reference behind the generated tables), and Serena (project memory and code navigation). Context7 and Codegraph are configured, but the log does not record their use.
